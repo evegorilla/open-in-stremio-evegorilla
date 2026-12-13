@@ -26,6 +26,8 @@ java -cp build/checks tv.bridge.NoOffersReplay /path/to/3-idiots.xml /path/to/3-
 
 Increment both `versionCode` and `versionName`, review the changes and push to main. A version name of `0.12` uses the tag `v0.12`. Keep the original signing keystore backed up privately. The signing script verifies the expected certificate fingerprint so existing installations can update in place.
 
+Stable tags use `vMAJOR.MINOR` or `vMAJOR.MINOR.PATCH`. For a beta, use a version such as `0.13-beta.1` and a matching tag `v0.13-beta.1`. The release workflow marks beta tags as prereleases and leaves the latest stable APK URL unchanged. Increase the Android version code for **every** build, including the stable release after a beta.
+
 ### Local signing
 
 Use a clean checkout of the published main branch with the GitHub CLI authenticated. Set `KEYSTORE_PATH` to the absolute path of the private signing keystore outside the repository. Set `KEYSTORE_PASSWORD` through a secure prompt or local secret manager. Do not put either the keystore or password in Git.

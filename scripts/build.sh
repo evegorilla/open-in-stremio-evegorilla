@@ -20,9 +20,9 @@ mkdir -p "$out"
 tmp=$(mktemp -d "$out/build.XXXXXXXX")
 trap 'rm -rf -- "$tmp"' EXIT
 mkdir -p "$tmp"/{generated,classes}
-version=$(sed -nE 's/.*versionName[[:space:]]+"([0-9.]+)".*/\1/p' app/build.gradle)
+version=$(sed -nE 's/.*versionName[[:space:]]+"([0-9.]+(-beta\.[0-9]+)?)".*/\1/p' app/build.gradle)
 code=$(sed -nE 's/.*versionCode[[:space:]]+([0-9]+).*/\1/p' app/build.gradle)
-[[ $version =~ ^[0-9]+\.[0-9]+(\.[0-9]+)?$ && $code =~ ^[1-9][0-9]*$ ]] || {
+[[ $version =~ ^[0-9]+\.[0-9]+(\.[0-9]+)?(-beta\.[0-9]+)?$ && $code =~ ^[1-9][0-9]*$ ]] || {
   echo "Check versionName and versionCode in app/build.gradle." >&2
   exit 1
 }

@@ -36,6 +36,19 @@ adb shell am start -a android.settings.ACCESSIBILITY_SETTINGS
 adb shell am start -n tv.bridge/.Main
 ```
 
+## Update from the TV
+
+Install version 0.12 or later once with ADB to get the updater. Future releases can be installed with the TV remote.
+
+1. Open **Open in Stremio** on the TV. The settings screen checks GitHub and displays your installed version. Select **Check for updates** to refresh.
+2. When a new version appears, select **Update to …** to read the release notes, then choose **Download update**.
+3. If Android asks, allow **Install unknown apps** for **Open in Stremio** and return to the app. If your TV restarts the app, select the update again.
+4. Wait for verification and confirm **Install** in the Android installer. If the TV blocks sideloading, use the ADB command above.
+
+**Check daily for updates** is optional. It asks Android to check for new releases roughly once a day when connected to the network. Enable notifications to receive an alert. Your TV controls the exact timing and visibility of notifications. Background checks never download or install an APK.
+
+**Include beta releases** also considers GitHub prereleases. Turning this off keeps the installed version until a newer stable release is available. Both update switches start off.
+
 ## Remote controls
 
 | Remote | What happens |
@@ -52,7 +65,7 @@ On Android 13 and later, the app can forward Up and Down from the selected overl
 
 ## Settings
 
-All switches default to on for a new installation.
+The four playback and appearance switches start on.
 
 * **Select Stremio on new titles** controls initial selection. Turn it off to start with the native Google TV selection.
 * **Open exact matches** checks Cinemeta when the title and release year are available. Turn it off to go directly to Stremio search.
@@ -60,6 +73,10 @@ All switches default to on for a new installation.
 * **Match the Watchlist background** is available on Android 14 and later. Turn it off to use the dark gradient without requesting a window capture.
 
 ## Privacy and limitations
+
+Update checks contact the public GitHub Releases API without sending TV titles or account credentials. The updater downloads the APK and checksum from the same version tag. It checks SHA-256, file size, package ID, the release version, an increasing Android version code and the installed signing certificate. Android receives temporary read access to the verified APK in the app’s private cache.
+
+Install permission lets the app open the Android installation prompt. Network state and boot permissions let Android schedule the optional daily job across restarts. Notification permission is requested only when enabling daily checks on Android 13 or later.
 
 The accessibility service reads visible titles, metadata, control positions and focus on supported Google TV windows. It skips editable and password nodes. The overlay owns input while selected. When the first native action has focus, Android can send all keys to the accessibility key filter. The filter handles only Left after checking focus. The app does not record or transmit keys. Other services can interfere with key filtering.
 

@@ -16,4 +16,32 @@
     <string name="unavailable">Open Accessibility in your TV settings.</string>
     <string name="missing_stremio">Couldn’t open Stremio. Check that Stremio for Android TV is installed.</string>
     <string name="opening">Opening %1$s…</string>
+    <string name="check_updates">Check for updates</string>
+    <string name="updates_help">Settings checks GitHub when you open it. You can review release notes before downloading. Android asks you to confirm installation.</string>
+    <string name="daily">Check daily for updates</string>
+    <string name="daily_help">Get a notification when a new version is available. Daily checks use the network and never download an APK.</string>
+    <string name="beta">Include beta releases</string>
+    <string name="beta_help">Include preview versions from GitHub. Turning this off keeps your installed version until a newer stable release is available.</string>
+    <string name="installed_status">Installed %1$s\n%2$s</string>
+    <string name="checking">Checking GitHub…</string>
+    <string name="current">Latest %1$s · Up to date</string>
+    <string name="update_available">Open in Stremio %1$s is available</string>
+    <string name="update_notification">Open settings to review and install the update.</string>
+    <string name="update_to">Update to %1$s</string>
+    <string name="check_failed">Couldn’t check GitHub. Try again later.</string>
+    <string name="download_failed">Download or verification failed. Try again.</string>
+    <string name="update_rejected">The APK did not match this app. Installation blocked.</string>
+    <string name="download">Download update</string>
+    <string name="downloading">Downloading… %1$d%%</string>
+    <string name="verifying">Verifying update…</string>
+    <string name="start_install">Opening Android installer…</string>
+    <string name="install_unavailable">Android installer unavailable. Update with ADB.</string>
+    <string name="permission_title">Allow updates from this app</string>
+    <string name="permission_help">In Android settings, allow Open in Stremio to install unknown apps. Return here to continue. You will still confirm each installation.</string>
+    <string name="open_settings">Open settings</string>
+    <string name="permission_denied">Install permission is off. Choose Update to retry.</string>
+    <string name="permission_missing">Open Security settings to allow unknown apps, or update with ADB.</string>
+    <string name="daily_unavailable">Daily checks need notifications and background access on this TV.</string>
+    <string name="release_fallback">Download the signed APK from GitHub and review the Android installation prompt.</string>
 </resources>
+

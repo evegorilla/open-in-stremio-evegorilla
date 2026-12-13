@@ -4,7 +4,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 repo=kushs5497/open-in-stremio
 export RELEASE_TAG=${1:-}
-if [[ ! $RELEASE_TAG =~ ^v[0-9]+\.[0-9]+(\.[0-9]+)?$ ]]; then
+if [[ ! $RELEASE_TAG =~ ^v[0-9]+\.[0-9]+(\.[0-9]+)?(-beta\.[0-9]+)?$ ]]; then
   echo "Usage: scripts/publish.sh vX.Y [release-notes-file]" >&2
   exit 2
 fi
