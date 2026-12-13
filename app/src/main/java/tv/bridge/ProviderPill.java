@@ -1,0 +1,214 @@
+package tv.bridge;
+
+import android.animation.ArgbEvaluator;
+import android.animation.ValueAnimator;
+import android.content.Context;
+import android.graphics.Canvas;
+import android.graphics.Bitmap;
+import android.graphics.RadialGradient;
+import android.graphics.Shader;
+import android.graphics.Paint;
+import android.graphics.Typeface;
+import android.graphics.drawable.Drawable;
+import android.view.animation.PathInterpolator;
+import android.widget.ImageButton;
+import android.view.MotionEvent;
+
+/** Keep the window fixed during the animation so D-pad focus stays on one view. */
+final class ProviderPill extends ImageButton {
+    private final Drawable symbol;
+    private final Paint fill=new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint text=new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final ArgbEvaluator colors=new ArgbEvaluator();
+    private final PathInterpolator easing=new PathInterpolator(.2f,0,0,1);
+    private int diameter;
+    private float progress;
+    private ValueAnimator motion;
+
+    ProviderPill(Context context) {
+        super(context,null,0);
+        symbol=context.getDrawable(R.drawable.stremio_symbol).mutate();
+        setBackground(null);
+        setPadding(0,0,0,0);
+        setStateListAnimator(null);
+        setDefaultFocusHighlightEnabled(false);
+        setFocusableInTouchMode(true);
+        setFocusable(true);
+        text.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));
+        text.setColor(0xff071c2c);
+    }
+
+    private int shadeStart,shadeEnd,pad,topPad,maskX,maskY;
+    private boolean standalone;
+    private final Paint caption=new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint cover=new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint dim=new Paint(Paint.ANTI_ALIAS_FLAG);
+    private Bitmap patch,buttonMask;
+    private CaptionBlend area;
+    private int colorRequest;
+    private String page;
+    private int pageWindow=-1;
+
+    boolean matches(ActionRow.Position p) {
+        return diameter==p.size && standalone==p.actionFirst && pad==p.x-p.viewLeft(true)
+            && topPad==p.windowTop-p.viewTop(true) && shadeStart==p.anchorX-p.x
+            && shadeEnd==p.shadeRight && (p.blend==null?area==null:p.blend.sameArea(area));
+    }
+    void configure(ActionRow.Position p,boolean own) {
+        diameter=p.size;
+        standalone=p.actionFirst;
+        pad=p.x-p.viewLeft(own);
+        topPad=own?p.windowTop-p.viewTop(true):0;
+        shadeStart=p.anchorX-p.x;
+        int oldEnd=shadeEnd;
+        shadeEnd=own?p.shadeRight:0;
+        if(standalone && own && p.blend==null && shadeEnd>shadeStart) {
+            if(oldEnd!=shadeEnd || dim.getShader()==null) {
+                float radius=diameter*.59f;
+                dim.setShader(new RadialGradient((shadeStart+shadeEnd)/2f,diameter/2f,radius,
+                    new int[]{0x8c000000,0x8c000000,0xe4000000,0},new float[]{0,.82f,.90f,1},Shader.TileMode.CLAMP));
+            }
+        }
+        if(!own || p.blend==null) clearColors();
+        else {
+            maskX=p.blend.left-p.x;
+            maskY=p.blend.top-p.windowTop;
+        }
+        invalidate();
+    }
+    private void clearColors() {
+        if(area!=null)colorRequest++;
+        area=null;
+        page=null;
+        patch=null;
+        buttonMask=null;
+    }
+    void prepareColors(Reader service,int window,String title,CaptionBlend region,boolean sample) {
+        if(region.sameArea(area) && window==pageWindow && title.equals(page))return;
+        final int request=++colorRequest;
+        area=region;
+        pageWindow=window; page=title;
+        setPatch(region,region.pixels(null));
+        if(android.os.Build.VERSION.SDK_INT<34 || !sample)return;
+        android.util.DisplayMetrics metrics=getResources().getDisplayMetrics();
+        WindowColors.sample(service,window,region,metrics.widthPixels,metrics.heightPixels,
+            colors->service.getMainExecutor().execute(()->{
+                if(request==colorRequest && isAttachedToWindow())setPatch(region,colors);
+            }));
+    }
+    private void setPatch(CaptionBlend region,int[] pixels) {
+        int side=region.buttonSize();
+        buttonMask=Bitmap.createBitmap(region.buttonPixels(pixels),side,side,Bitmap.Config.ARGB_8888);
+        buttonMask.setDensity(Bitmap.DENSITY_NONE);
+        patch=Bitmap.createBitmap(pixels,region.width,region.height,Bitmap.Config.ARGB_8888);
+        patch.setDensity(Bitmap.DENSITY_NONE);
+        invalidate();
+    }
+    @Override protected void onDetachedFromWindow(){
+        clearColors();
+        super.onDetachedFromWindow();
+    }
+    @Override public boolean onTouchEvent(MotionEvent e) {
+        // A click anywhere on the dimmed control must not launch Stremio.
+        if(standalone && (e.getX()<pad || e.getX()>diameter+pad || e.getY()<topPad)) {
+            if(e.getActionMasked()==MotionEvent.ACTION_DOWN) return false;
+            setPressed(false);
+            return true;
+        }
+        return super.onTouchEvent(e);
+    }
+    private void drawStandalone(Canvas c,float t) {
+        float r=diameter/2f;
+        int saved=c.save();
+        c.translate(pad,topPad);
+        if(t>0 && patch!=null){
+            cover.setAlpha(Math.round(t*255));
+            c.drawBitmap(patch,maskX,maskY,cover);
+        }
+        if(t>0 && shadeEnd>shadeStart) {
+            if(buttonMask!=null) {
+                c.drawBitmap(buttonMask,maskX+area.buttonLeft()-area.left,
+                    maskY+area.maskTop()-area.top,cover);
+            } else if(dim.getShader()!=null) {
+                dim.setAlpha(Math.round(255*t));
+                c.drawCircle((shadeStart+shadeEnd)/2f,r,diameter*.59f,dim);
+            }
+        }
+        fill.setColor((Integer)colors.evaluate(t,0xcb29292b,0xffe3f2fd));
+        c.drawCircle(r,r,r,fill);
+        int in=Math.round(diameter*(.225f-.04f*t));
+        symbol.setBounds(in,in,diameter-in,diameter-in);
+        symbol.draw(c);
+        if(t>0 && getHeight()>diameter) {
+            caption.setTypeface(text.getTypeface());
+            caption.setTextSize(area!=null?area.labelSize():diameter*.325f);
+            float maxWidth=(r+pad)*2-4;
+            float measured=caption.measureText("Stremio");
+            if(measured>maxWidth)caption.setTextSize(caption.getTextSize()*maxWidth/measured);
+            caption.setTextAlign(Paint.Align.CENTER);
+            caption.setColor(0xffe3f2fd);
+            caption.setAlpha(Math.round(t*255));
+            float center=area!=null?area.labelCenter():diameter*1.375f;
+            c.drawText("Stremio",r,center-(caption.ascent()+caption.descent())/2f,caption);
+        }
+        c.restoreToCount(saved);
+    }
+    void stopMotion() {
+        if(motion!=null) {
+            motion.cancel();
+            motion=null;
+        }
+    }
+    void select(boolean selected,boolean animate) {
+        stopMotion();
+        if(!selected || !animate) {
+            progress=selected?1f:0f;
+            invalidate();
+            return;
+        }
+        motion=ValueAnimator.ofFloat(0f,1f);
+        motion.setDuration(140);
+        motion.setInterpolator(easing);
+        motion.addUpdateListener(a->{progress=(Float)a.getAnimatedValue(); invalidate();});
+        motion.start();
+    }
+    @Override public void onWindowFocusChanged(boolean focus) {
+        super.onWindowFocusChanged(focus);
+        invalidate();
+    }
+    @Override protected void onDraw(Canvas canvas) {
+        // Never hide the native provider if our window loses focus.
+        float t=hasWindowFocus()?progress:0f;
+        if(standalone) { drawStandalone(canvas,t); return; }
+        float h=getHeight(), w=getWidth(), r=diameter;
+        float width=r+(w-r)*t, height=r+(h-r)*t;
+        float cy=h/2f;
+        fill.setColor((Integer)colors.evaluate(Math.min(1f,t*3),0xcb29292b,0xffe3f2fd));
+        canvas.drawRoundRect(0,cy-height/2f,width,cy+height/2f,height/2f,height/2f,fill);
+        float logo=r*.55f;
+        float gap=r*.18f;
+        float center=r/2f;
+        if(w>r && t>0f) {
+            text.setTextSize(h*.38f);
+            float available=w-logo-gap-h*.62f;
+            String label="Watch in Stremio";
+            if(text.measureText(label)>available) label="Stremio";
+            float tw=text.measureText(label);
+            if(tw>available && available>0) {
+                text.setTextSize(text.getTextSize()*available/tw);
+                tw=text.measureText(label);
+            }
+            float finalCenter=(w-tw-gap)/2f;
+            center+=(finalCenter-center)*t;
+            float start=center+logo/2f+gap;
+            float opacity=Math.min(1f,Math.max(0f,(width-start-tw-r*.10f)/(r*.18f)));
+            if(opacity>0f) {
+                text.setAlpha(Math.round(255*opacity));
+                canvas.drawText(label,start,cy-(text.ascent()+text.descent())/2f,text);
+            }
+        }
+        int left=Math.round(center-logo/2f), top=Math.round(cy-logo/2f);
+        symbol.setBounds(left,top,left+Math.round(logo),top+Math.round(logo));
+        symbol.draw(canvas);
+    }
+}

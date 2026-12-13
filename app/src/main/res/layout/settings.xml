@@ -1,0 +1,25 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="horizontal" android:gravity="center_vertical"
+    android:paddingHorizontal="48dp" android:paddingVertical="24dp">
+    <LinearLayout android:layout_width="0dp" android:layout_weight="44" android:layout_height="wrap_content"
+        android:paddingEnd="34dp" android:orientation="vertical">
+        <ImageView android:layout_width="48dp" android:layout_height="48dp" android:src="@drawable/shortcut" android:importantForAccessibility="no"/>
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="14dp"
+            android:text="@string/app_name" android:fontFamily="sans-serif-medium" android:textSize="32sp" android:textColor="#F7F7FF"/>
+        <TextView android:id="@+id/status" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="8dp" android:textColor="#BDAFFF" android:textSize="16sp"/>
+        <TextView android:id="@+id/help" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="22dp" android:minLines="4" android:lineSpacingExtra="3dp" android:textSize="16sp" android:textColor="#CCD0E0"
+            android:accessibilityLiveRegion="polite" android:text="@string/instructions"/>
+    </LinearLayout>
+    <ScrollView android:layout_width="0dp" android:layout_weight="56" android:layout_height="wrap_content">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+            <Switch style="@style/Setting" android:id="@+id/automatic" android:text="@string/auto_select"/>
+            <Switch style="@style/Setting" android:id="@+id/direct" android:text="@string/direct"/>
+            <Switch style="@style/Setting" android:id="@+id/animate" android:text="@string/animate"/>
+            <Switch style="@style/Setting" android:id="@+id/sample" android:text="@string/sample"/>
+            <Button style="@style/Setting" android:id="@+id/access" android:text="@string/accessibility"/>
+        </LinearLayout>
+    </ScrollView>
+</LinearLayout>

@@ -1,0 +1,19 @@
+<resources>
+    <string name="app_name">Open in Stremio</string>
+    <string name="service_description">Adds a Stremio button to Google TV title pages. Reads title and focus information, handles Left at the first button and optionally samples the window background. No screenshots are saved or sent.</string>
+    <string name="instructions">Press Left from the first Google TV button to select Stremio. Press OK to open the title or Right to return to Google TV.</string>
+    <string name="auto_select">Select Stremio on new titles</string>
+    <string name="auto_help">Applies when the first Google TV button has focus.</string>
+    <string name="direct">Open exact matches</string>
+    <string name="direct_help">Check the title and year with Cinemeta. Turn off to always search in Stremio.</string>
+    <string name="animate">Animate the button</string>
+    <string name="animate_help">Expand smoothly when you select Stremio.</string>
+    <string name="sample">Match the Watchlist background</string>
+    <string name="sample_help">Sample a temporary window capture. No images are saved or sent. Turn off for a dark gradient.</string>
+    <string name="accessibility">Open accessibility settings</string>
+    <string name="enabled">Accessibility is on</string>
+    <string name="disabled">Turn on Open in Stremio in accessibility settings.</string>
+    <string name="unavailable">Open Accessibility in your TV settings.</string>
+    <string name="missing_stremio">Couldn’t open Stremio. Check that Stremio for Android TV is installed.</string>
+    <string name="opening">Opening %1$s…</string>
+</resources>

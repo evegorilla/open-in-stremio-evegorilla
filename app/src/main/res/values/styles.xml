@@ -1,0 +1,25 @@
+<resources>
+    <style name="SettingsTheme" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:colorAccent">#BAA8FF</item>
+        <item name="android:windowBackground">#10121C</item>
+    </style>
+    <style name="Setting">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:minHeight">62dp</item>
+        <item name="android:paddingStart">20dp</item>
+        <item name="android:paddingEnd">20dp</item>
+        <item name="android:paddingTop">12dp</item>
+        <item name="android:paddingBottom">12dp</item>
+        <item name="android:layout_marginBottom">7dp</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:background">@drawable/setting</item>
+        <item name="android:textColor">#F7F7FF</item>
+        <item name="android:textSize">17sp</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:focusable">true</item>
+        <item name="android:defaultFocusHighlightEnabled">false</item>
+        <item name="android:switchPadding">12dp</item>
+        <item name="android:textAllCaps">false</item>
+    </style>
+</resources>

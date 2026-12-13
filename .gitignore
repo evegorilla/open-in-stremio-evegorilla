@@ -1,0 +1,32 @@
+# Android and local IDE state
+.gradle/
+.idea/
+*.iml
+local.properties
+build/
+captures/
+.externalNativeBuild/
+.cxx/
+checks/out/
+.DS_Store
+
+# Signing material and local configuration
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.pem
+*.key
+*.b64
+keystore.properties
+signing.properties
+.env
+.env.*
+
+# Generated artifacts and private device dumps
+*.apk
+*.idsig
+*.aab
+*.zip
+/*.xml
+/checks/*.xml
