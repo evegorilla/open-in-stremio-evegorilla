@@ -2,10 +2,16 @@
 # Fail closed if the signing certificate differs from the installed app.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-sdk=${ANDROID_HOME:-${ANDROID_SDK_ROOT:?Set ANDROID_HOME to your Android SDK}}
+sdk=${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}
+if [[ -z "$sdk" ]]; then
+  echo "Set ANDROID_HOME to your Android SDK." >&2
+  exit 1
+fi
 tools="$sdk/build-tools/35.0.0"
-: "${KEYSTORE_PATH:?Set KEYSTORE_PATH to an absolute path outside the repository}"
-: "${KEYSTORE_PASSWORD:?Set KEYSTORE_PASSWORD in your environment}"
+if [[ -z "${KEYSTORE_PATH:-}" || -z "${KEYSTORE_PASSWORD:-}" ]]; then
+  echo "Provide a private keystore path and password through the environment." >&2
+  exit 1
+fi
 out=build/apk
 tmp=$(mktemp -d "$out/sign.XXXXXXXX")
 trap 'rm -rf -- "$tmp"' EXIT

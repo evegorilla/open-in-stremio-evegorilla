@@ -30,10 +30,10 @@ Increment both `versionCode` and `versionName`, review the changes and push to m
 
 Use a clean checkout of the published main branch with the GitHub CLI authenticated. Set `KEYSTORE_PATH` to the absolute path of the private signing keystore outside the repository. Set `KEYSTORE_PASSWORD` through a secure prompt or local secret manager. Do not put either the keystore or password in Git.
 
-Run `bash scripts/publish.sh v0.12` for that version. Optionally pass a release notes file as the second argument. The script checks the source, builds, signs, verifies the certificate and creates a GitHub release with a stable APK name and SHA-256 checksum. Use the next unused version for corrections. Never replace an existing tag.
+Run `bash scripts/publish.sh v0.12` for that version. Optionally pass a release notes file as the second argument. The script checks the source, builds and signs the APK, verifies its certificate, stages only the signed public APK as a Git blob, then creates an annotated tag on the reviewed commit. The first two lines of the tag message identify the blob and its SHA-256 checksum.
 
 ### GitHub Actions
 
-The Android workflow checks pull requests and pushes to main and version tags. Signing in Actions is optional and disabled by default. Local signing works without any repository secrets.
+The Android workflow runs tests and compiles the project on main, pull requests and version tags. When the publication script creates a version tag, the release job checks the tag target, APK checksum, signing certificate, package and version. It publishes the APK and checksum with stable filenames. No private signing material or repository secrets are needed in Actions.
 
-For automated signing, restrict tag creation and workflow changes to trusted maintainers. Configure the repository secrets `KEYSTORE_BASE64` (the original single-key PKCS12 file encoded as Base64) and `KEYSTORE_PASSWORD`, then set the Actions variable `SIGN_RELEASES` to `true`. Keep the keystore and key passwords identical. Push a matching version tag on a reviewed commit to trigger publication. Choose one publishing method per release.
+Use the script to create release tags so that the expected APK metadata is present. Keep a local copy of the signed artifact until the release succeeds. The staging blob is temporary and can eventually be garbage collected. GitHub Releases holds the published files. Use the next unused version for corrections.

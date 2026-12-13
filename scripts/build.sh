@@ -2,7 +2,11 @@
 # SDK-only build for release automation. Android Studio can also open the Gradle project.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-sdk=${ANDROID_HOME:-${ANDROID_SDK_ROOT:?Set ANDROID_HOME to your Android SDK}}
+sdk=${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}
+if [[ -z "$sdk" ]]; then
+  echo "Set ANDROID_HOME to your Android SDK." >&2
+  exit 1
+fi
 tools="$sdk/build-tools/35.0.0"
 jar="$sdk/platforms/android-35/android.jar"
 if [[ ! -f "$jar" || ! -x "$tools/aapt2" ]]; then
