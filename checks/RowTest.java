@@ -8,6 +8,32 @@ public class RowTest {
     static void check(boolean ok,String note) {
         if(!ok) throw new AssertionError(note);
     }
+    static void checkArtwork(ActionRow.Position p) {
+        PillLogo logo=new PillLogo();
+        int d=p.size,w=p.windowWidth,h=p.windowHeight;
+        int previous=0;
+        for(int i=0;i<=20;i++) {
+            float progress=i/20f;
+            logo.layout(d,w,h,progress);
+            if(i==0 || w==d) {
+                check(logo.alpha==0 && logo.iconSize==.55f*d,"compact symbol");
+                check(Math.abs(2*logo.iconLeft+logo.iconSize-d)<.001f,"compact alignment");
+                continue;
+            }
+            check(logo.alpha>=previous,"wordmark flicker");
+            previous=logo.alpha;
+            if(logo.alpha>0) {
+                check(logo.wordLeft>logo.iconLeft+logo.iconSize,"logo overlap");
+                float right=logo.wordLeft+logo.wordWidth;
+                check(right<d+(w-d)*progress,"wordmark clipped during opening");
+                check(Math.abs(logo.wordWidth/logo.wordHeight-423f/55)<.001f,"lettering distorted");
+                if(i==20) check(Math.abs(w-right-logo.iconLeft)<.001f,"logo off center");
+            }
+        }
+        if(w>d) check(logo.alpha==255 && logo.iconSize<h,"expanded logo");
+        logo.layout(d,w,h,0);
+        check(logo.alpha==0,"wordmark visible after focus loss");
+    }
     static void replay(String path,String name,String year,int y)throws Exception {
         DocumentBuilderFactory f=DocumentBuilderFactory.newInstance();
         f.setFeature("http://apache.org/xml/features/disallow-doctype-decl",true);
@@ -34,6 +60,7 @@ public class RowTest {
         check(p.atFirst(116,y,332,y+80) && !p.atFirst(348,y,642,y+80),"anchor");
         int edge=name.equals("Interstellar") ? 332 : 324;
         check(p.windowWidth==edge+5-p.x && p.windowTop==y-3 && p.windowHeight==86,"full coverage");
+        checkArtwork(p);
         System.out.println(name+" "+year+" at "+p.x+","+p.windowTop+" expanded "+p.windowWidth+"x"+p.windowHeight);
         Navigation n=new Navigation();
         n.observe(name,null,0,true);
@@ -154,11 +181,13 @@ public class RowTest {
         ActionRow.Position p=scaled.locate(3840,2160);
         check(p.size==160 && p.x==24 && p.y==1260,"scaled");
         check(p.windowWidth==634 && p.windowHeight==172,"scaled pill");
+        checkArtwork(p);
         ActionRow buy=new ActionRow();
         buy.add("android.widget.Button","Buy $19.99",113,629,360,711,true);
         buy.add("android.widget.Button","Trailer",381,630,461,710,false);
         p=buy.locate(1920,1080);
         check(p.x+p.windowWidth==365 && p.windowTop==626 && p.windowHeight==88,"purchase");
+        checkArtwork(p);
         System.out.println("Purchase simulation at "+p.x+","+p.windowTop+" expanded "+p.windowWidth+"x"+p.windowHeight);
         ActionRow narrow=new ActionRow();
         narrow.add("android.widget.Button","Watch now",116,600,196,680,true);
@@ -174,6 +203,7 @@ public class RowTest {
                 changing.add("android.widget.Button","Provider, Watch now",116,600,116+width,680,true);
                 changing.add("android.widget.Button","Trailer",116+width+gap,600,196+width+gap,680,false);
                 p=changing.locate(1920,1080);
+                checkArtwork(p);
                 check(p.x+p.windowWidth<116+width+gap,"next button covered");
                 if(gap>=6) check(p.x+p.windowWidth>=116+width+3,"incomplete coverage");
                 else check(p.windowWidth==p.size,"too close, fallback");

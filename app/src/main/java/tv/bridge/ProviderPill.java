@@ -5,7 +5,11 @@ import android.animation.ValueAnimator;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.graphics.PorterDuff;
+import android.graphics.PorterDuffColorFilter;
 import android.graphics.RadialGradient;
+import android.graphics.RectF;
 import android.graphics.Shader;
 import android.graphics.Paint;
 import android.graphics.Typeface;
@@ -18,7 +22,11 @@ import android.view.MotionEvent;
 final class ProviderPill extends ImageButton {
     private final Drawable symbol;
     private final Paint fill=new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint text=new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final PillLogo logo=new PillLogo();
+    private final RectF wordBounds=new RectF();
+    private final Paint ink=new Paint(Paint.FILTER_BITMAP_FLAG);
+    // All pills are configured on the UI thread. Keep only the lettering between views.
+    private static Bitmap wordmark;
     private final ArgbEvaluator colors=new ArgbEvaluator();
     private final PathInterpolator easing=new PathInterpolator(.2f,0,0,1);
     private int diameter;
@@ -34,8 +42,8 @@ final class ProviderPill extends ImageButton {
         setDefaultFocusHighlightEnabled(false);
         setFocusableInTouchMode(true);
         setFocusable(true);
-        text.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));
-        text.setColor(0xff071c2c);
+        caption.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));
+        ink.setColorFilter(new PorterDuffColorFilter(0xff0d0d0d,PorterDuff.Mode.SRC_IN));
     }
 
     private int shadeStart,shadeEnd,pad,topPad,maskX,maskY;
@@ -57,6 +65,11 @@ final class ProviderPill extends ImageButton {
     void configure(ActionRow.Position p,boolean own) {
         diameter=p.size;
         standalone=p.actionFirst;
+        if(own && !standalone && p.windowWidth>diameter && wordmark==null) {
+            Bitmap artwork=BitmapFactory.decodeResource(getResources(),R.drawable.stremio_logo);
+            wordmark=Bitmap.createBitmap(artwork,PillLogo.X,PillLogo.Y,PillLogo.WIDTH,PillLogo.HEIGHT);
+            wordmark.setHasMipMap(true);
+        }
         pad=p.x-p.viewLeft(own);
         topPad=own?p.windowTop-p.viewTop(true):0;
         shadeStart=p.anchorX-p.x;
@@ -140,7 +153,6 @@ final class ProviderPill extends ImageButton {
         symbol.setBounds(in,in,diameter-in,diameter-in);
         symbol.draw(c);
         if(t>0 && getHeight()>diameter) {
-            caption.setTypeface(text.getTypeface());
             caption.setTextSize(area!=null?area.labelSize():diameter*.325f);
             float maxWidth=(r+pad)*2-4;
             float measured=caption.measureText("Stremio");
@@ -185,30 +197,16 @@ final class ProviderPill extends ImageButton {
         float cy=h/2f;
         fill.setColor((Integer)colors.evaluate(Math.min(1f,t*3),0xcb29292b,0xffe3f2fd));
         canvas.drawRoundRect(0,cy-height/2f,width,cy+height/2f,height/2f,height/2f,fill);
-        float logo=r*.55f;
-        float gap=r*.18f;
-        float center=r/2f;
-        if(w>r && t>0f) {
-            text.setTextSize(h*.38f);
-            float available=w-logo-gap-h*.62f;
-            String label="Watch in Stremio";
-            if(text.measureText(label)>available) label="Stremio";
-            float tw=text.measureText(label);
-            if(tw>available && available>0) {
-                text.setTextSize(text.getTextSize()*available/tw);
-                tw=text.measureText(label);
-            }
-            float finalCenter=(w-tw-gap)/2f;
-            center+=(finalCenter-center)*t;
-            float start=center+logo/2f+gap;
-            float opacity=Math.min(1f,Math.max(0f,(width-start-tw-r*.10f)/(r*.18f)));
-            if(opacity>0f) {
-                text.setAlpha(Math.round(255*opacity));
-                canvas.drawText(label,start,cy-(text.ascent()+text.descent())/2f,text);
-            }
+        logo.layout(r,w,h,t);
+        if(logo.alpha>0 && wordmark!=null) {
+            wordBounds.set(logo.wordLeft,cy-logo.wordHeight/2,
+                logo.wordLeft+logo.wordWidth,cy+logo.wordHeight/2);
+            ink.setAlpha(logo.alpha);
+            canvas.drawBitmap(wordmark,null,wordBounds,ink);
         }
-        int left=Math.round(center-logo/2f), top=Math.round(cy-logo/2f);
-        symbol.setBounds(left,top,left+Math.round(logo),top+Math.round(logo));
+        int left=Math.round(logo.iconLeft), top=Math.round(cy-logo.iconSize/2f);
+        int size=Math.round(logo.iconSize);
+        symbol.setBounds(left,top,left+size,top+size);
         symbol.draw(canvas);
     }
 }

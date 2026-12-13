@@ -86,4 +86,4 @@ On OK, exact matching sends the title to Cinemeta over HTTPS and compares result
 
 ## Attribution
 
-The [Stremio symbol](https://github.com/Stremio/stremio-web/blob/development/assets/images/stremio_symbol.png) by Smart Code OOD is included unmodified. See its [upstream GPL v2 license](STREMIO-LICENSE.md). This project is independent of Stremio and Google.
+The [Stremio symbol](https://github.com/Stremio/stremio-web/blob/development/assets/images/stremio_symbol.png) and [logo](https://github.com/Stremio/stremio-web/blob/development/assets/images/logo.png) by Smart Code OOD are included unmodified. The expanded button displays the lettering from the logo in a dark color beside the symbol. See the [upstream GPL v2 license](STREMIO-LICENSE.md). This project is independent of Stremio and Google.

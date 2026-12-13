@@ -3,7 +3,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 mkdir -p build/checks
 javac --release 8 -d build/checks \
-  app/src/main/java/tv/bridge/{Detector,ActionRow,Navigation,CaptionBlend,RefreshGate,Match,Release}.java checks/*.java
+  app/src/main/java/tv/bridge/{Detector,ActionRow,PillLogo,Navigation,CaptionBlend,RefreshGate,Match,Release}.java checks/*.java
 for check in RowTest BlendCheck ScrollCheck UpdateCheck; do
   java -cp build/checks "tv.bridge.$check"
 done
