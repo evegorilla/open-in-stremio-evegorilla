@@ -1,7 +1,8 @@
 <resources>
     <string name="app_name">Open in Stremio</string>
     <string name="service_description">Adds a Stremio button to Google TV title pages. Reads title and focus information, handles Left at the first button and optionally samples the window background. No screenshots are saved or sent.</string>
-    <string name="instructions">Press Left from the first Google TV button to select Stremio. Press OK to open the title or Right to return to Google TV.</string>
+    <string name="instructions">Press Left from the first Google TV button to select Stremio. Tap OK to open a title. Hold OK until the ring fills, then release to search.</string>
+    <string name="watch_title">Watch %1$s in Stremio. Hold OK to search.</string>
     <string name="advanced">Advanced Options</string>
     <string name="advanced_closed">Advanced Options, collapsed</string>
     <string name="advanced_open">Advanced Options, expanded</string>

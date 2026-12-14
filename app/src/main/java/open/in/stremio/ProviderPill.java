@@ -34,6 +34,7 @@ final class ProviderPill extends ImageButton {
     private float progress;
     private ValueAnimator motion;
     private final Paint spinner=new Paint(Paint.ANTI_ALIAS_FLAG);
+    final OkPress ok=new OkPress();
     private long busySince;
     private Runnable focusLost;
 
@@ -125,6 +126,7 @@ final class ProviderPill extends ImageButton {
         invalidate();
     }
     @Override protected void onDetachedFromWindow(){
+        ok.cancel();
         clearColors();
         super.onDetachedFromWindow();
     }
@@ -200,16 +202,25 @@ final class ProviderPill extends ImageButton {
         else invalidate();
     }
     private void drawProgress(Canvas canvas,float x,float y,float size) {
-        if(!busy() || !hasWindowFocus())return;
-        long elapsed=SystemClock.uptimeMillis()-busySince;
-        if(elapsed<0){ postInvalidateDelayed(-elapsed); return; }
+        if(!hasWindowFocus())return;
+        long now=SystemClock.uptimeMillis();
+        float held=ok.progress(now);
+        if(held<0 && !busy())return;
         float radius=size*.55f;
         spinner.setStrokeWidth(Math.max(2,diameter*.04f));
+        if(held>=0) {
+            if(held>0)canvas.drawArc(x-radius,y-radius,x+radius,y+radius,-90,360*held,false,spinner);
+            if(held<1)postInvalidateOnAnimation();
+            return;
+        }
+        long elapsed=now-busySince;
+        if(elapsed<0){ postInvalidateDelayed(-elapsed); return; }
         canvas.drawArc(x-radius,y-radius,x+radius,y+radius,(elapsed%900)*.4f,110,false,spinner);
         postInvalidateOnAnimation();
     }
     @Override public void onWindowFocusChanged(boolean focus) {
         super.onWindowFocusChanged(focus);
+        if(!focus)ok.cancel();
         if(!focus && focusLost!=null) {
             setBusy(false);
             focusLost.run();

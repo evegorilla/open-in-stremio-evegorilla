@@ -60,7 +60,8 @@ The app uses Android’s PackageInstaller session API. The settings screen shows
 | Remote | What happens |
 | --- | --- |
 | Left from the first Google TV button | Selects Stremio |
-| OK on Stremio | Opens a matching title or searches in Stremio |
+| Tap OK on Stremio | Opens an exact match or falls back to Stremio search |
+| Hold OK on Stremio | Release when the ring fills to search for the displayed title, even if a match is ready |
 | Right from Stremio | Returns to the first Google TV action |
 | Up or Down | Hides the icon when you leave the row. It returns compact when the row regains focus. |
 | Back | Returns control to Google TV and requests Back |
@@ -94,7 +95,9 @@ With background matching on, the service requests a temporary Google TV window c
 
 For each lookup, the app sends the title to Cinemeta over HTTPS and compares the results with the year locally. With background lookup off, this only happens after you press OK. The current lookup stays in memory while the button is visible. The app does not save titles or matches to disk. Returning to a title starts a fresh lookup when needed.
 
-Only OK opens Stremio. If a lookup is still running, OK uses that same request. A small progress arc appears on the button while you wait. Leaving the button cancels the pending launch. A unique match opens the detail page in com.stremio.one. A missing year, an uncertain match, a lookup failure or a 4.5-second timeout sends the title to Stremio search. Stremio can accept a route without showing the requested page. Playback stays in Stremio.
+Hold OK to choose a different version of a movie or show. The ring uses the TV’s long-press timing. Releasing after it fills opens Stremio search without waiting for a match. Moving away cancels the hold.
+
+If a lookup is still running, tapping OK uses that same request. A small progress arc appears on the button while you wait. Leaving the button cancels the pending launch. A unique match opens the detail page in com.stremio.one. A missing year, an uncertain match, a lookup failure or a 4.5-second timeout sends the title to Stremio search. Stremio can accept a route without showing the requested page. Playback stays in Stremio.
 
 ## Attribution
 

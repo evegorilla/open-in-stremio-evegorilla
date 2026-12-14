@@ -147,6 +147,7 @@ public class Reader extends AccessibilityService {
             return;
         }
         nav.observe(next,found,SystemClock.uptimeMillis(),settings.getBoolean(Main.AUTO,true));
+        if(icon!=null && (!sameWindow || !title.equals(next) || !year.equals(detector.year)))cancelOk();
         if(!sameWindow)lookup.reset();
         windowId=nextWindow;
         if(nav.visible(found)) {
@@ -202,7 +203,52 @@ public class Reader extends AccessibilityService {
         if(lookup.opening())source.setBusy(true);
     }
 
+    private void cancelOk() {
+        if(icon==null)return;
+        icon.ok.cancel();
+        icon.invalidate();
+    }
+    private void onOk(int code,KeyEvent event) {
+        if(event.isCanceled() || !selected || title.isEmpty() || !icon.hasWindowFocus()) {
+            cancelOk();
+            return;
+        }
+        long time=event.getEventTime();
+        if(event.getAction()==KeyEvent.ACTION_DOWN) {
+            if(event.getRepeatCount()!=0)return;
+            // A previous tap may still be waiting for a match. Keep the lookup but disarm its launch.
+            lookup.cancelOpen();
+            icon.setBusy(false);
+            icon.ok.down(code,time,ViewConfiguration.getLongPressTimeout());
+            icon.invalidate();
+            return;
+        }
+        if(event.getAction()!=KeyEvent.ACTION_UP)return;
+        ProviderPill source=icon;
+        // Recheck the page after a hold. A changed title or window cancels the gesture in inspect().
+        if(source.ok.held(time))inspect();
+        if(source!=icon || !selected || !source.hasWindowFocus())return;
+        OkPress.Action action=source.ok.up(code,time);
+        source.invalidate();
+        if(action==OkPress.Action.OPEN)source.performClick();
+        else if(action==OkPress.Action.SEARCH) {
+            String name=title;
+            nav.handOff();
+            removeIcon();
+            Resolve.open(this,name,null);
+        }
+    }
+
     private boolean onIconKey(View v,int code,KeyEvent event) {
+        if(v!=icon)return true;
+        if(code==KeyEvent.KEYCODE_DPAD_CENTER || code==KeyEvent.KEYCODE_ENTER ||
+                code==KeyEvent.KEYCODE_NUMPAD_ENTER || code==KeyEvent.KEYCODE_BUTTON_A) {
+            onOk(code,event);
+            return true;
+        }
+        if(code==KeyEvent.KEYCODE_BACK || code==KeyEvent.KEYCODE_DPAD_UP ||
+                code==KeyEvent.KEYCODE_DPAD_DOWN || code==KeyEvent.KEYCODE_DPAD_LEFT ||
+                code==KeyEvent.KEYCODE_DPAD_RIGHT)cancelOk();
         if(code==KeyEvent.KEYCODE_DPAD_LEFT) return true;
         if(code==KeyEvent.KEYCODE_DPAD_RIGHT) {
             if(event.getAction()==KeyEvent.ACTION_UP && !event.isCanceled() && selected) {
@@ -251,7 +297,10 @@ public class Reader extends AccessibilityService {
         boolean own=nav.mode()==Navigation.Mode.ICON;
         lookup.observe(title,year,settings.getBoolean(Main.DIRECT,true),
             settings.getBoolean(Main.PREFETCH,false));
-        if(!own)lookup.cancelOpen();
+        if(!own) {
+            lookup.cancelOpen();
+            if(selected)cancelOk();
+        }
         WindowManager wm=getSystemService(WindowManager.class);
         if(creating) {
             icon=new ProviderPill(this);
@@ -265,7 +314,7 @@ public class Reader extends AccessibilityService {
         }
         icon.setBusy(lookup.opening());
         String description=lookup.opening()?getString(R.string.opening,title)
-            :title.isEmpty()?"Stremio":"Watch "+title+" in Stremio";
+            :title.isEmpty()?"Stremio":getString(R.string.watch_title,title);
         if(!TextUtils.equals(description,icon.getContentDescription())) icon.setContentDescription(description);
         // Keep a fixed circle throughout native navigation, independent of Watchlist
         // highlights. A Watchlist-first page uses a captioned icon rather than a provider pill.
@@ -342,6 +391,7 @@ public class Reader extends AccessibilityService {
     private void removeIcon() {
         lookup.reset();
         if(icon!=null) {
+            icon.ok.cancel();
             icon.stopMotion();
             getSystemService(WindowManager.class).removeView(icon);
         }
