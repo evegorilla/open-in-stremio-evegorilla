@@ -1,4 +1,8 @@
-<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="64dp" android:height="64dp" android:viewportWidth="64" android:viewportHeight="64">
-    <path android:fillColor="#644ACB" android:pathData="M17,3 H47 Q61,3 61,17 V47 Q61,61 47,61 H17 Q3,61 3,47 V17 Q3,3 17,3Z"/>
-    <path android:strokeColor="#FFFFFF" android:strokeWidth="4" android:strokeLineJoin="round" android:strokeLineCap="round" android:pathData="M28,18 H19 Q16,18 16,21 V45 Q16,48 19,48 H43 Q46,48 46,45 V36 M36,16 H48 V28 M48,16 L31,33"/>
-</vector>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="oval">
+            <gradient android:angle="270" android:startColor="#8644FF" android:centerColor="#2440FE" android:endColor="#0040EC"/>
+        </shape>
+    </item>
+    <item android:drawable="@drawable/open_mark"/>
+</layer-list>

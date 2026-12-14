@@ -1,15 +1,12 @@
 package tv.bridge;
 
-import android.app.Activity;
 import android.app.SearchManager;
 import android.content.ActivityNotFoundException;
+import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.net.Uri;
-import android.os.Bundle;
 import android.os.Handler;
-import android.os.Looper;
-import android.view.Gravity;
-import android.widget.TextView;
 import android.widget.Toast;
 import java.io.BufferedReader;
 import java.io.IOException;
@@ -18,57 +15,61 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
+import java.util.Map;
+import java.util.concurrent.Future;
+import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.ThreadPoolExecutor;
+import java.util.concurrent.TimeUnit;
+import java.util.function.Consumer;
 import org.json.*;
 
-/** Private, short-lived routing activity. Only created when the user chooses Stremio. */
-public final class Resolve extends Activity {
-    private final Handler main=new Handler(Looper.getMainLooper());
-    private final List<String[]> hits=new ArrayList<>();
-    private ExecutorService pool;
-    private String title,year;
-    private boolean started,active;
-    private int remaining=2;
-
-    @Override protected void onCreate(Bundle state) {
-        super.onCreate(state);
-        title=getIntent().getStringExtra("title");
-        year=getIntent().getStringExtra("year");
-        if(title==null || title.trim().isEmpty()){ finish(); return; }
-        TextView loading=new TextView(this);
-        loading.setText(getString(R.string.opening,title));
-        loading.setTextSize(22);
-        loading.setGravity(Gravity.CENTER);
-        setContentView(loading);
+/** Android adapters for the service-owned lookup. No intermediate activity is needed. */
+final class Resolve implements Lookup.Backend,TitleCache.Store {
+    static final String STORE="title_ids";
+    private final Handler main;
+    private final SharedPreferences entries,settings;
+    // One pair can still be unwinding while the next title starts.
+    private final ThreadPoolExecutor pool=new ThreadPoolExecutor(4,4,10,TimeUnit.SECONDS,
+        new LinkedBlockingQueue<>());
+    Resolve(Context context,Handler main,SharedPreferences settings) {
+        this.main=main;
+        this.settings=settings;
+        entries=context.getSharedPreferences(STORE,Context.MODE_PRIVATE);
+        pool.allowCoreThreadTimeOut(true);
     }
-    @Override protected void onResume() {
-        super.onResume();
-        if(started || isFinishing())return;
-        started=true;
-        active=true;
-        boolean direct=getSharedPreferences(Main.PREFS,MODE_PRIVATE).getBoolean(Main.DIRECT,true);
-        if(!Match.shouldLookUp(direct,year)) { route(null); return; }
-        pool=Executors.newFixedThreadPool(2);
-        main.postDelayed(()->route(null),4500);
-        for(String type:new String[]{"movie","series"}) pool.execute(()->{
+    @Override public String get(String key) {
+        try { return entries.getString(key,null); }
+        catch(ClassCastException invalid){ return null; }
+    }
+    @Override public Map<String,?> all(){ return entries.getAll(); }
+    @Override public void replace(Map<String,String> values) {
+        if(!settings.getBoolean(Main.CACHE,true))return;
+        SharedPreferences.Editor edit=entries.edit().clear();
+        for(Map.Entry<String,String> e:values.entrySet())edit.putString(e.getKey(),e.getValue());
+        edit.apply();
+    }
+    @Override public Runnable delay(int ms,Runnable action) {
+        main.postDelayed(action,ms);
+        return ()->main.removeCallbacks(action);
+    }
+    @Override public Runnable fetch(String type,String title,Consumer<List<String[]>> reply) {
+        Future<?> task=pool.submit(()->{
             try {
                 List<String[]> results=lookup(type,title);
-                main.post(()->{
-                    if(!active)return;
-                    hits.addAll(results);
-                    if(--remaining==0)route(Match.unique(hits,title,year));
-                });
+                main.post(()->reply.accept(results));
             } catch(IOException | JSONException | RuntimeException unavailable) {
-                // A partial result cannot prove that a match is unique.
-                main.post(()->route(null));
+                main.post(()->reply.accept(null));
             }
         });
+        return ()->{task.cancel(true); pool.purge();};
     }
+    void close(){ pool.shutdownNow(); }
+
     private static List<String[]> lookup(String type,String title) throws IOException,JSONException {
         List<String[]> results=new ArrayList<>();
         URL url=new URL("https://v3-cinemeta.strem.io/catalog/"+type+"/top/search="+Uri.encode(title)+".json");
         HttpURLConnection connection=(HttpURLConnection)url.openConnection();
+        connection.setUseCaches(false);
         connection.setConnectTimeout(3000);
         connection.setReadTimeout(3500);
         try(BufferedReader in=new BufferedReader(new InputStreamReader(connection.getInputStream(),"UTF-8"))) {
@@ -87,30 +88,18 @@ public final class Resolve extends Activity {
         } finally { connection.disconnect(); }
         return results;
     }
-    private boolean launch(Intent route) {
+    private static boolean launch(Context context,Intent route) {
         try {
-            startActivity(route.setPackage("com.stremio.one"));
+            context.startActivity(route.setPackage("com.stremio.one").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
             return true;
         } catch(ActivityNotFoundException | SecurityException rejected) { return false; }
     }
-    private void route(String[] match) {
-        if(!active || isFinishing() || isDestroyed())return;
-        cancel();
-        boolean opened=match!=null && launch(new Intent(Intent.ACTION_VIEW,
-            Uri.parse("stremio:///detail/"+match[0]+"/"+match[1])));
-        if(!opened)opened=launch(new Intent(Intent.ACTION_SEARCH).putExtra(SearchManager.QUERY,title));
-        if(!opened)opened=launch(new Intent(Intent.ACTION_VIEW,Uri.parse("stremio:///search?search="+Uri.encode(title))));
-        if(!opened)Toast.makeText(this,R.string.missing_stremio,Toast.LENGTH_LONG).show();
-        finish();
-    }
-    private void cancel() {
-        active=false;
-        main.removeCallbacksAndMessages(null);
-        if(pool!=null)pool.shutdownNow();
-    }
-    @Override protected void onPause() {
-        cancel();
-        super.onPause();
-        if(!isFinishing())finish();
+    static void open(Context context,String title,String[] match) {
+        if(match!=null && launch(context,new Intent(Intent.ACTION_VIEW,
+                Uri.parse("stremio:///detail/"+match[0]+"/"+match[1]))))return;
+        if(launch(context,new Intent(Intent.ACTION_SEARCH).putExtra(SearchManager.QUERY,title)))return;
+        if(launch(context,new Intent(Intent.ACTION_VIEW,
+                Uri.parse("stremio:///search?search="+Uri.encode(title)))))return;
+        Toast.makeText(context,R.string.missing_stremio,Toast.LENGTH_LONG).show();
     }
 }

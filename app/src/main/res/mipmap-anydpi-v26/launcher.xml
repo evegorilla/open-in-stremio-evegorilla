@@ -1,0 +1,11 @@
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background>
+        <shape android:shape="rectangle">
+            <gradient android:angle="270" android:startColor="#AB46FF" android:centerColor="#2440FE" android:endColor="#003FE6"/>
+        </shape>
+    </background>
+    <!-- Android masks the middle 72 dp of each 108 dp adaptive layer. -->
+    <foreground>
+        <inset android:inset="16.6667%" android:drawable="@drawable/open_mark"/>
+    </foreground>
+</adaptive-icon>

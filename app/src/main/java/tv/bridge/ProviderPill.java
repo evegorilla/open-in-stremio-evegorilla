@@ -14,6 +14,7 @@ import android.graphics.Shader;
 import android.graphics.Paint;
 import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
+import android.os.SystemClock;
 import android.view.animation.PathInterpolator;
 import android.widget.ImageButton;
 import android.view.MotionEvent;
@@ -32,6 +33,9 @@ final class ProviderPill extends ImageButton {
     private int diameter;
     private float progress;
     private ValueAnimator motion;
+    private final Paint spinner=new Paint(Paint.ANTI_ALIAS_FLAG);
+    private long busySince;
+    private Runnable focusLost;
 
     ProviderPill(Context context) {
         super(context,null,0);
@@ -44,6 +48,9 @@ final class ProviderPill extends ImageButton {
         setFocusable(true);
         caption.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));
         ink.setColorFilter(new PorterDuffColorFilter(0xff0d0d0d,PorterDuff.Mode.SRC_IN));
+        spinner.setStyle(Paint.Style.STROKE);
+        spinner.setStrokeCap(Paint.Cap.ROUND);
+        spinner.setColor(0xff5133ce);
     }
 
     private int shadeStart,shadeEnd,pad,topPad,maskX,maskY;
@@ -184,14 +191,39 @@ final class ProviderPill extends ImageButton {
         motion.addUpdateListener(a->{progress=(Float)a.getAnimatedValue(); invalidate();});
         motion.start();
     }
+    void setFocusLostListener(Runnable listener){ focusLost=listener; }
+    boolean busy(){ return busySince!=0; }
+    void setBusy(boolean waiting) {
+        if(waiting==busy())return;
+        busySince=waiting?SystemClock.uptimeMillis()+180:0;
+        if(waiting)postInvalidateDelayed(180);
+        else invalidate();
+    }
+    private void drawProgress(Canvas canvas,float x,float y,float size) {
+        if(!busy() || !hasWindowFocus())return;
+        long elapsed=SystemClock.uptimeMillis()-busySince;
+        if(elapsed<0){ postInvalidateDelayed(-elapsed); return; }
+        float radius=size*.55f;
+        spinner.setStrokeWidth(Math.max(2,diameter*.04f));
+        canvas.drawArc(x-radius,y-radius,x+radius,y+radius,(elapsed%900)*.4f,110,false,spinner);
+        postInvalidateOnAnimation();
+    }
     @Override public void onWindowFocusChanged(boolean focus) {
         super.onWindowFocusChanged(focus);
+        if(!focus && focusLost!=null) {
+            setBusy(false);
+            focusLost.run();
+        }
         invalidate();
     }
     @Override protected void onDraw(Canvas canvas) {
         // Never hide the native provider if our window loses focus.
         float t=hasWindowFocus()?progress:0f;
-        if(standalone) { drawStandalone(canvas,t); return; }
+        if(standalone) {
+            drawStandalone(canvas,t);
+            drawProgress(canvas,pad+diameter/2f,topPad+diameter/2f,diameter*.63f);
+            return;
+        }
         float h=getHeight(), w=getWidth(), r=diameter;
         float width=r+(w-r)*t, height=r+(h-r)*t;
         float cy=h/2f;
@@ -208,5 +240,6 @@ final class ProviderPill extends ImageButton {
         int size=Math.round(logo.iconSize);
         symbol.setBounds(left,top,left+size,top+size);
         symbol.draw(canvas);
+        drawProgress(canvas,left+size/2f,cy,size);
     }
 }

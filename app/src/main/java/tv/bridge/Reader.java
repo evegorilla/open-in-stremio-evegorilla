@@ -2,7 +2,6 @@ package tv.bridge;
 
 import android.accessibilityservice.AccessibilityService;
 import android.accessibilityservice.AccessibilityServiceInfo;
-import android.content.Intent;
 import android.content.SharedPreferences;
 import android.graphics.PixelFormat;
 import android.graphics.Rect;
@@ -26,6 +25,8 @@ public class Reader extends AccessibilityService {
     private final Runnable refresh=this::inspect;
     private final Rect bounds=new Rect();
     private SharedPreferences settings;
+    private Resolve resolver;
+    private Lookup lookup;
     private ProviderPill icon;
     private WindowManager.LayoutParams params;
     private ActionRow.Position position;
@@ -36,6 +37,8 @@ public class Reader extends AccessibilityService {
     @Override public void onCreate() {
         super.onCreate();
         settings=getSharedPreferences(Main.PREFS,MODE_PRIVATE);
+        resolver=new Resolve(this,handler,settings);
+        lookup=new Lookup(resolver,new TitleCache(resolver));
     }
     private void postRefresh(long deadline) {
         if(deadline<0) return;
@@ -134,6 +137,7 @@ public class Reader extends AccessibilityService {
             return;
         }
         nav.observe(next,found,SystemClock.uptimeMillis(),settings.getBoolean(Main.AUTO,true));
+        if(!sameWindow)lookup.reset();
         windowId=nextWindow;
         if(nav.visible(found)) {
             position=found;
@@ -171,12 +175,21 @@ public class Reader extends AccessibilityService {
     }
 
     private void openTitle() {
-        if(title.isEmpty() || !selected || icon==null || !icon.hasWindowFocus()) return;
+        if(title.isEmpty() || !selected || icon==null || !icon.hasWindowFocus() || lookup.opening())return;
         String name=title, release=year;
-        nav.handOff();
-        removeIcon();
-        startActivity(new Intent(this,Resolve.class).putExtra("title",name).putExtra("year",release)
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TOP));
+        int window=windowId;
+        ProviderPill source=icon;
+        lookup.open(match->{
+            // Home, a different title or restored native focus can race a network reply.
+            if(source!=icon || !selected || !source.hasWindowFocus())return;
+            if(source.busy())inspect();
+            if(source!=icon || !selected || !source.hasWindowFocus() || window!=windowId
+                    || !name.equals(title) || !release.equals(year))return;
+            nav.handOff();
+            removeIcon();
+            Resolve.open(this,name,match);
+        });
+        if(lookup.opening())source.setBusy(true);
     }
 
     private boolean onIconKey(View v,int code,KeyEvent event) {
@@ -226,9 +239,13 @@ public class Reader extends AccessibilityService {
     private void render() {
         boolean creating=icon==null;
         boolean own=nav.mode()==Navigation.Mode.ICON;
+        lookup.observe(title,year,settings.getBoolean(Main.DIRECT,true),
+            settings.getBoolean(Main.PREFETCH,false),settings.getBoolean(Main.CACHE,true));
+        if(!own)lookup.cancelOpen();
         WindowManager wm=getSystemService(WindowManager.class);
         if(creating) {
             icon=new ProviderPill(this);
+            icon.setFocusLostListener(lookup::cancelOpen);
             icon.setOnClickListener(v->openTitle());
             icon.setOnKeyListener(this::onIconKey);
             params=new WindowManager.LayoutParams(WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
@@ -236,7 +253,9 @@ public class Reader extends AccessibilityService {
             params.gravity=Gravity.TOP|Gravity.LEFT;
             params.setTitle(getString(R.string.app_name));
         }
-        String description=title.isEmpty()?"Stremio":"Watch "+title+" in Stremio";
+        icon.setBusy(lookup.opening());
+        String description=lookup.opening()?getString(R.string.opening,title)
+            :title.isEmpty()?"Stremio":"Watch "+title+" in Stremio";
         if(!TextUtils.equals(description,icon.getContentDescription())) icon.setContentDescription(description);
         // Keep a fixed circle throughout native navigation, independent of Watchlist
         // highlights. A Watchlist-first page uses a captioned icon rather than a provider pill.
@@ -311,6 +330,7 @@ public class Reader extends AccessibilityService {
     }
 
     private void removeIcon() {
+        lookup.reset();
         if(icon!=null) {
             icon.stopMotion();
             getSystemService(WindowManager.class).removeView(icon);
@@ -325,5 +345,5 @@ public class Reader extends AccessibilityService {
         nav.exit();
         removeIcon();
     }
-    @Override public void onDestroy(){ onInterrupt(); super.onDestroy(); }
+    @Override public void onDestroy(){ onInterrupt(); resolver.close(); super.onDestroy(); }
 }

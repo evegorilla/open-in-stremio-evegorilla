@@ -21,6 +21,8 @@
             <Button style="@style/Setting" android:id="@+id/updates" android:text="@string/check_updates"/>
             <Switch style="@style/Setting" android:id="@+id/automatic" android:text="@string/auto_select"/>
             <Switch style="@style/Setting" android:id="@+id/direct" android:text="@string/direct"/>
+            <Switch style="@style/Setting" android:id="@+id/prefetch" android:text="@string/prefetch"/>
+            <Switch style="@style/Setting" android:id="@+id/cache" android:text="@string/cache"/>
             <Switch style="@style/Setting" android:id="@+id/animate" android:text="@string/animate"/>
             <Switch style="@style/Setting" android:id="@+id/sample" android:text="@string/sample"/>
             <Button style="@style/Setting" android:id="@+id/access" android:text="@string/accessibility"/>

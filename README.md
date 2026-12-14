@@ -65,10 +65,12 @@ On Android 13 and later, the app can forward Up and Down from the selected overl
 
 ## Settings
 
-The four playback and appearance switches start on.
+To skip the wait on a first visit, turn on **Look up titles before OK** in Open in Stremio. This switch starts off. The other playback and appearance switches start on.
 
 * **Select Stremio on new titles** controls initial selection. Turn it off to start with the native Google TV selection.
 * **Open exact matches** checks Cinemeta when the title and release year are available. Turn it off to go directly to Stremio search.
+* **Look up titles before OK** starts the movie and series searches after the button has been visible for 300 ms with the same title and year. This can send a title to Cinemeta even when you never press OK. It requires **Open exact matches**.
+* **Remember exact matches** reuses up to 128 successful matches on this TV for 30 days. Turn it off to clear the cache and stop saving matches.
 * **Animate the button** controls the short opening animation. Returning to a native button always releases focus immediately.
 * **Match the Watchlist background** is available on Android 14 and later. Turn it off to use the dark gradient without requesting a window capture.
 
@@ -82,7 +84,9 @@ The accessibility service reads visible titles, metadata, control positions and 
 
 With background matching on, the service requests a temporary Google TV window capture when Stremio is selected beside Watchlist. It samples two strips around the Watchlist caption and discards the window image. Images are never written to disk or transmitted. A failed capture uses a dark gradient. Turning off sampling leaves the capability declared in Android settings.
 
-On OK, exact matching sends the title to Cinemeta over HTTPS and compares results locally. A unique name and year match opens a detail link in com.stremio.one. Search sends the title to Stremio. Stremio can accept a route without showing the requested page. Playback stays in Stremio.
+For an uncached lookup, the app sends the title to Cinemeta over HTTPS and compares the results with the year locally. With background lookup off, this only happens after you press OK. The private cache stores a hash of the normalized title and year, the media type, IMDb ID and timestamp. Ambiguous results, failures and timeouts are never saved to disk.
+
+Only OK opens Stremio. If a lookup is still running, OK uses that same request. A small progress arc appears on the button while you wait. Leaving the button cancels the pending launch. A unique match opens the detail page in com.stremio.one. A missing year, an uncertain match, a lookup failure or a 4.5-second timeout sends the title to Stremio search. Stremio can accept a route without showing the requested page. Playback stays in Stremio.
 
 ## Attribution
 

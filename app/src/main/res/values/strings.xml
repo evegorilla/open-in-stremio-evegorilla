@@ -5,7 +5,11 @@
     <string name="auto_select">Select Stremio on new titles</string>
     <string name="auto_help">Applies when the first Google TV button has focus.</string>
     <string name="direct">Open exact matches</string>
-    <string name="direct_help">Check the title and year with Cinemeta. Turn off to always search in Stremio.</string>
+    <string name="direct_help">Match the title and year using Cinemeta. Turn off to skip lookups and always search in Stremio.</string>
+    <string name="prefetch">Look up titles before OK</string>
+    <string name="prefetch_help">Send uncached titles to Cinemeta when the Stremio button appears, even if you never press OK. This can open titles faster.</string>
+    <string name="cache">Remember exact matches</string>
+    <string name="cache_help">Keep up to 128 matches on this TV for 30 days. Turn off to clear saved matches and stop saving new ones.</string>
     <string name="animate">Animate the button</string>
     <string name="animate_help">Expand smoothly when you select Stremio.</string>
     <string name="sample">Match the Watchlist background</string>
