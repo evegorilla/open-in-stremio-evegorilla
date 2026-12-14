@@ -7,7 +7,7 @@
         <ImageView android:layout_width="48dp" android:layout_height="48dp" android:src="@drawable/shortcut" android:importantForAccessibility="no"/>
         <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="14dp"
             android:text="@string/app_name" android:fontFamily="sans-serif-medium" android:textSize="32sp" android:textColor="#F7F7FF"/>
-        <TextView android:id="@+id/status" android:layout_width="match_parent" android:layout_height="wrap_content"
+        <TextView android:id="@+id/status" android:accessibilityLiveRegion="polite" android:layout_width="match_parent" android:layout_height="wrap_content"
             android:layout_marginTop="8dp" android:textColor="#BDAFFF" android:textSize="16sp"/>
         <TextView android:id="@+id/versions" android:layout_width="match_parent" android:layout_height="wrap_content"
             android:layout_marginTop="12dp" android:minLines="2" android:textSize="15sp" android:lineSpacingExtra="3dp"

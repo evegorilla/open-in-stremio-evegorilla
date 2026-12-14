@@ -18,7 +18,7 @@ import android.widget.Toast;
 
 /** Only Main owns this controller. It never runs from the accessibility overlay. */
 final class Updater {
-    private static final int INSTALL=102, NOTIFICATIONS=103;
+    private static final int NOTIFICATIONS=103;
     private final Main activity;
     private final SharedPreferences prefs;
     private final Button action;
@@ -32,7 +32,7 @@ final class Updater {
     Updater(Main activity,SharedPreferences prefs) {
         this.activity=activity;
         this.prefs=prefs;
-        installed=UpdateProvider.version(activity);
+        installed=UpdateInstaller.version(activity);
         versions=activity.findViewById(R.id.versions);
         action=activity.findViewById(R.id.updates);
         action.setOnClickListener(v->{
@@ -52,18 +52,40 @@ final class Updater {
         });
     }
 
-    void start(){
-        if(task==null && !awaitingPermission && !installing)check();
-    }
     void resume(){
         resumed=true;
+        UpdateInstaller.attach(this);
+        if(installStatus())return;
         if(awaitingPermission){
             awaitingPermission=false;
             if(canInstall())download();
             else status(activity.getString(R.string.permission_denied));
-        }
+        } else if(task==null)check();
     }
-    void pause(){resumed=false;}
+    void pause(){
+        resumed=false;
+        UpdateInstaller.detach(this);
+    }
+    boolean confirm(Intent prompt) {
+        if(!resumed || activity.isFinishing() || activity.isDestroyed())return false;
+        try {
+            activity.startActivity(prompt);
+            return true;
+        } catch(ActivityNotFoundException | SecurityException unsupported){return false;}
+    }
+    boolean installStatus(){
+        int message=UpdateInstaller.status(activity,installed);
+        installing=message==R.string.start_install;
+        if(message==0)return false;
+        beta.setEnabled(!installing);
+        status(activity.getString(message));
+        if(message==R.string.install_done){
+            available=null;
+            label();
+            UpdateJob.clearNotice(activity);
+        }
+        return true;
+    }
     void close(){
         if(task!=null)task.interrupt();
         task=null;
@@ -144,15 +166,8 @@ final class Updater {
                 status(activity.getString(R.string.permission_missing));
             }).show();
     }
-    void result(int request){
-        if(request==INSTALL && installing) {
-            installing=false;
-            UpdateProvider.clear(activity);
-            check();
-        }
-    }
     private void download(){
-        if(available==null || task!=null)return;
+        if(available==null || task!=null || installing)return;
         final Release release=available;
         Context context=activity.getApplicationContext();
         downloading=true;
@@ -160,37 +175,43 @@ final class Updater {
         status(activity.getString(R.string.downloading,0));
         task=new Thread(()->{
             Thread owner=Thread.currentThread();
+            boolean[] verified={false};
             try {
-                UpdateProvider.prepare(context,release,pct->post(owner,()->
-                    status(pct==100?activity.getString(R.string.verifying):activity.getString(R.string.downloading,pct))));
-                post(owner,()->finishDownload(0));
+                int id=UpdateInstaller.prepare(context,release,
+                    pct->post(owner,()->status(pct==100?activity.getString(R.string.verifying):
+                        activity.getString(R.string.downloading,pct))),
+                    ()->{
+                        verified[0]=true;
+                        post(owner,()->status(activity.getString(R.string.preparing_install)));
+                    });
+                activity.runOnUiThread(()->{
+                    if(task!=owner || activity.isFinishing() || activity.isDestroyed()){
+                        UpdateInstaller.abandon(context,id);
+                        return;
+                    }
+                    task=null;
+                    downloading=false;
+                    if(!resumed || !canInstall()){
+                        UpdateInstaller.abandon(context,id);
+                        status(activity.getString(resumed?R.string.permission_denied:R.string.install_cancelled));
+                    } else {
+                        installing=UpdateInstaller.commit(context,id,release.version);
+                        status(activity.getString(installing?R.string.start_install:R.string.install_unavailable));
+                    }
+                    beta.setEnabled(!installing);
+                });
             } catch(Exception e) {
-                post(owner,()->finishDownload(e instanceof SecurityException?R.string.update_rejected:R.string.download_failed));
+                int error=verified[0]?R.string.install_unavailable:
+                    e instanceof SecurityException?R.string.update_rejected:R.string.download_failed;
+                post(owner,()->{
+                    task=null;
+                    downloading=false;
+                    beta.setEnabled(true);
+                    status(activity.getString(error));
+                });
             }
-        },"Download and verify APK");
+        },"Prepare verified update");
         task.start();
-    }
-    @SuppressWarnings("deprecation")
-    private void finishDownload(int error) {
-        task=null;
-        downloading=false;
-        beta.setEnabled(true);
-        if(error!=0){status(activity.getString(error));return;}
-        if(!resumed || !canInstall()){
-            UpdateProvider.clear(activity);
-            status(resumed?activity.getString(R.string.permission_denied):activity.getString(R.string.update_available,display(available)));
-            return;
-        }
-        status(activity.getString(R.string.start_install));
-        for(String route:new String[]{Intent.ACTION_INSTALL_PACKAGE,Intent.ACTION_VIEW}){
-            try {
-                installing=true;
-                activity.startActivityForResult(UpdateProvider.installer(route),INSTALL);
-                return;
-            } catch(ActivityNotFoundException | SecurityException unsupported) { installing=false; }
-        }
-        UpdateProvider.clear(activity);
-        status(activity.getString(R.string.install_unavailable));
     }
 
     private void changeDaily() {

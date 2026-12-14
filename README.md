@@ -26,7 +26,7 @@ On macOS, this command downloads the latest release, verifies its checksum, inst
 )
 ```
 
-Enable **Open in Stremio** under Settings → Accessibility on the TV. If the button is missing after updating, toggle the service off and on. Existing Title Bridge installations keep the same package ID, signing certificate and Watchlist background preference.
+Enable **Open in Stremio** under Settings → Accessibility on the TV. The app settings show whether the accessibility service is running, off, or enabled but disconnected. The status updates while the screen is open. Existing Title Bridge installations keep the same package ID, signing certificate and Watchlist background preference.
 
 ```bash
 # Open Android accessibility settings
@@ -44,6 +44,8 @@ Install version 0.12 or later once with ADB to get the updater. Future releases 
 2. When a new version appears, select **Update to …** to read the release notes, then choose **Download update**.
 3. If Android asks, allow **Install unknown apps** for **Open in Stremio** and return to the app. If your TV restarts the app, select the update again.
 4. Wait for verification and confirm **Install** in the Android installer. If the TV blocks sideloading, use the ADB command above.
+
+Starting with updates **from v0.15**, the app uses Android’s PackageInstaller session API. The settings screen shows the installed version and reports the outcome if an update is canceled or fails. Android controls accessibility access and may restrict it after an update. The health check reports the connection state without changing permissions.
 
 **Check daily for updates** is optional. It asks Android to check for new releases roughly once a day when connected to the network. Enable notifications to receive an alert. Your TV controls the exact timing and visibility of notifications. Background checks never download or install an APK.
 
@@ -76,7 +78,7 @@ To skip the wait on a first visit, turn on **Look up titles before OK** in Open 
 
 ## Privacy and limitations
 
-Update checks contact the public GitHub Releases API without sending TV titles or account credentials. The updater downloads the APK and checksum from the same version tag. It checks SHA-256, file size, package ID, the release version, an increasing Android version code and the installed signing certificate. Android receives temporary read access to the verified APK in the app’s private cache.
+Update checks contact the public GitHub Releases API without sending TV titles or account credentials. The updater downloads the APK and checksum from the same version tag. It checks SHA-256, file size, package ID, the release version, an increasing Android version code and the installed signing certificate. The app copies the verified APK into a private Android installation session, deletes its temporary download and requests user confirmation.
 
 Install permission lets the app open the Android installation prompt. Network state and boot permissions let Android schedule the optional daily job across restarts. Notification permission is requested only when enabling daily checks on Android 13 or later.
 

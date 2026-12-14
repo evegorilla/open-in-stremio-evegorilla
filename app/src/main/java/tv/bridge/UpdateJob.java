@@ -73,7 +73,7 @@ public final class UpdateJob extends JobService {
         return false;
     }
     private void notifyIfNew(SharedPreferences prefs,Release r) {
-        String installed=UpdateProvider.version(this);
+        String installed=UpdateInstaller.version(this);
         if(!Release.valid(installed) || !r.newerThan(installed)){clearNotice(this);return;}
         if(r.version.equals(prefs.getString(NOTIFIED,"")))return;
         if(Build.VERSION.SDK_INT>=33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)

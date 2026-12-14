@@ -1,16 +1,16 @@
 package tv.bridge;
 
-import android.accessibilityservice.AccessibilityServiceInfo;
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.content.SharedPreferences;
-import android.content.pm.ServiceInfo;
+import android.database.ContentObserver;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.Build;
 import android.os.Bundle;
 import android.provider.Settings;
 import android.view.View;
-import android.view.accessibility.AccessibilityManager;
 import android.widget.Switch;
 import android.widget.TextView;
 
@@ -62,36 +62,52 @@ public final class Main extends Activity {
         item.setOnFocusChangeListener((v,focused)->{ if(focused)help.setText(description); });
         if(item.hasFocus())help.setText(description);
     }
-    @Override protected void onStart() {
-        super.onStart();
-        updater.start();
+    private final Runnable refreshHealth=this::showHealth;
+    private boolean observing;
+    private final ContentObserver changes=new ContentObserver(new Handler(Looper.getMainLooper())) {
+        @Override public void onChange(boolean selfChange){ if(observing)showHealth(); }
+    };
+    private ServiceHealth.State showHealth() {
+        String services=null;
+        boolean readable=true;
+        try {
+            services=Settings.Secure.getString(getContentResolver(),Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES);
+        } catch(SecurityException blocked){readable=false;}
+        ServiceHealth.State state=Reader.health.state(services,getPackageName(),Reader.class.getName(),readable);
+        int message;
+        switch(state) {
+            case RUNNING: message=R.string.enabled; break;
+            case OFF: message=R.string.disabled; break;
+            case DISCONNECTED: message=R.string.disconnected; break;
+            default: message=R.string.not_running;
+        }
+        if(!getString(message).contentEquals(status.getText()))status.setText(message);
+        return state;
     }
     @Override protected void onResume() {
         super.onResume();
         updater.resume();
-        AccessibilityManager manager=getSystemService(AccessibilityManager.class);
-        boolean enabled=false;
-        for(AccessibilityServiceInfo info:manager.getEnabledAccessibilityServiceList(AccessibilityServiceInfo.FEEDBACK_ALL_MASK)) {
-            ServiceInfo service=info.getResolveInfo().serviceInfo;
-            if(getPackageName().equals(service.packageName) && Reader.class.getName().equals(service.name)) {
-                enabled=true;
-                break;
-            }
-        }
-        status.setText(enabled?R.string.enabled:R.string.disabled);
-        if(!enabled && getCurrentFocus()==null)findViewById(R.id.access).requestFocus();
+        Reader.health.watch(refreshHealth);
+        try {
+            getContentResolver().registerContentObserver(
+                Settings.Secure.getUriFor(Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES),false,changes);
+            observing=true;
+        } catch(SecurityException ignored){ /* Service callbacks still report connection changes. */ }
+        if(showHealth()!=ServiceHealth.State.RUNNING && getCurrentFocus()==null)
+            findViewById(R.id.access).requestFocus();
     }
     @Override protected void onPause(){
+        Reader.health.unwatch(refreshHealth);
+        if(observing) {
+            observing=false;
+            getContentResolver().unregisterContentObserver(changes);
+        }
         updater.pause();
         super.onPause();
     }
     @Override protected void onDestroy(){
         updater.close();
         super.onDestroy();
-    }
-    @Override protected void onActivityResult(int request,int result,Intent data){
-        super.onActivityResult(request,result,data);
-        updater.result(request);
     }
     @Override public void onRequestPermissionsResult(int request,String[] permissions,int[] results){
         super.onRequestPermissionsResult(request,permissions,results);

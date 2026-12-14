@@ -2,6 +2,7 @@ package tv.bridge;
 
 import android.accessibilityservice.AccessibilityService;
 import android.accessibilityservice.AccessibilityServiceInfo;
+import android.content.Intent;
 import android.content.SharedPreferences;
 import android.graphics.PixelFormat;
 import android.graphics.Rect;
@@ -39,6 +40,15 @@ public class Reader extends AccessibilityService {
         settings=getSharedPreferences(Main.PREFS,MODE_PRIVATE);
         resolver=new Resolve(this,handler,settings);
         lookup=new Lookup(resolver,new TitleCache(resolver));
+    }
+    static final ServiceHealth health=new ServiceHealth();
+    @Override protected void onServiceConnected() {
+        super.onServiceConnected();
+        health.connected(this);
+    }
+    @Override public boolean onUnbind(Intent intent) {
+        health.disconnected(this);
+        return super.onUnbind(intent);
     }
     private void postRefresh(long deadline) {
         if(deadline<0) return;
@@ -345,5 +355,5 @@ public class Reader extends AccessibilityService {
         nav.exit();
         removeIcon();
     }
-    @Override public void onDestroy(){ onInterrupt(); resolver.close(); super.onDestroy(); }
+    @Override public void onDestroy(){ health.disconnected(this); onInterrupt(); resolver.close(); super.onDestroy(); }
 }
