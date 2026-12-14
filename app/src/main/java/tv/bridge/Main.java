@@ -5,6 +5,7 @@ import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.database.ContentObserver;
+import android.graphics.Rect;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.Build;
@@ -18,6 +19,8 @@ import android.widget.TextView;
 public final class Main extends Activity {
     static final String PREFS="appearance", AUTO="auto", DIRECT="direct", ANIMATE="animate", SAMPLE="sample";
     static final String PREFETCH="prefetch", CACHE="cache";
+    private static final String EXPANDED="advancedExpanded";
+    private View advanced,options;
     private Updater updater;
     private SharedPreferences prefs;
     private TextView status,help;
@@ -28,6 +31,15 @@ public final class Main extends Activity {
         prefs=getSharedPreferences(PREFS,MODE_PRIVATE);
         status=findViewById(R.id.status);
         help=findViewById(R.id.help);
+        advanced=findViewById(R.id.advanced);
+        options=findViewById(R.id.advanced_options);
+        advanced.setOnClickListener(v->showAdvanced(!advanced.isActivated()));
+        // Reveal the switches after layout without moving focus away from the header.
+        findViewById(R.id.advanced_section).addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob)->{
+            if(advanced.isActivated() && advanced.hasFocus() && b-t>ob-ot)
+                v.requestRectangleOnScreen(new Rect(0,0,r-l,b-t),true);
+        });
+        showAdvanced(state!=null && state.getBoolean(EXPANDED,false));
         bind(R.id.automatic,AUTO,R.string.auto_help);
         bind(R.id.direct,DIRECT,R.string.direct_help);
         bind(R.id.prefetch,PREFETCH,R.string.prefetch_help);
@@ -46,6 +58,22 @@ public final class Main extends Activity {
             try { startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)); }
             catch(ActivityNotFoundException e){status.setText(R.string.unavailable);}
         });
+    }
+    private void showAdvanced(boolean open) {
+        advanced.setActivated(open);
+        advanced.setContentDescription(getString(open?R.string.advanced_open:R.string.advanced_closed));
+        explain(advanced,open?R.string.advanced_open_help:R.string.advanced_help);
+        if(!open && options.hasFocus())advanced.requestFocus();
+        options.setVisibility(open?View.VISIBLE:View.GONE);
+    }
+    @Override protected void onSaveInstanceState(Bundle out) {
+        out.putBoolean(EXPANDED,advanced.isActivated());
+        super.onSaveInstanceState(out);
+    }
+    @SuppressWarnings("deprecation")
+    @Override public void onBackPressed() {
+        if(advanced.isActivated())showAdvanced(false);
+        else super.onBackPressed();
     }
     private void bind(int id,String key,int description) {
         Switch item=findViewById(id);

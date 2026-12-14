@@ -67,14 +67,17 @@ On Android 13 and later, the app can forward Up and Down from the selected overl
 
 ## Settings
 
-To skip the wait on a first visit, turn on **Look up titles before OK** in Open in Stremio. This switch starts off. The other playback and appearance switches start on.
+* **Animate the button** controls the short opening animation. Returning to a native button always releases focus immediately.
+* **Match the Watchlist background** is available on Android 14 and later. Turn it off to use the dark gradient without requesting a window capture.
+
+### Advanced Options
+
+At the bottom of settings, press **OK** on **Advanced Options** and then **Down** to reach the switches. Press **Back** to collapse the section. Only **Look up titles before OK** starts off for new installations. Updating keeps your existing choices.
 
 * **Select Stremio on new titles** controls initial selection. Turn it off to start with the native Google TV selection.
 * **Open exact matches** checks Cinemeta when the title and release year are available. Turn it off to go directly to Stremio search.
 * **Look up titles before OK** starts the movie and series searches after the button has been visible for 300 ms with the same title and year. This can send a title to Cinemeta even when you never press OK. It requires **Open exact matches**.
-* **Remember exact matches** reuses up to 128 successful matches on this TV for 30 days. Turn it off to clear the cache and stop saving matches.
-* **Animate the button** controls the short opening animation. Returning to a native button always releases focus immediately.
-* **Match the Watchlist background** is available on Android 14 and later. Turn it off to use the dark gradient without requesting a window capture.
+* **Cache titles** (previously **Remember exact matches**) reuses up to 128 successful matches on this TV for 30 days. Turn it off to clear the cache and stop saving matches.
 
 ## Privacy and limitations
 
