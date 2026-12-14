@@ -28,6 +28,10 @@ Increment both `versionCode` and `versionName`, review the changes and push to m
 
 Stable tags use `vMAJOR.MINOR` or `vMAJOR.MINOR.PATCH`. For a beta, use a version such as `0.13-beta.1` and a matching tag `v0.13-beta.1`. The release workflow marks beta tags as prereleases and leaves the latest stable APK URL unchanged. Increase the Android version code for **every** build, including the stable release after a beta.
 
+### Release notes
+
+Write 3–5 short bullets for TV viewers, one change per line. Lead with what the viewer can do. Put commands in backticks. The release workflow adds a bullet to each nonempty line and the TV dialog aligns wrapped text under each item.
+
 ### Local signing
 
 Use a clean checkout of the published main branch with the GitHub CLI authenticated. Set `KEYSTORE_PATH` to the absolute path of the private signing keystore outside the repository. Set `KEYSTORE_PASSWORD` through a secure prompt or local secret manager. Do not put either the keystore or password in Git.

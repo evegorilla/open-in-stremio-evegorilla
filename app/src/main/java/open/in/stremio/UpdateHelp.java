@@ -4,6 +4,7 @@ import android.app.AlertDialog;
 import android.text.SpannableStringBuilder;
 import android.text.Spanned;
 import android.text.style.BackgroundColorSpan;
+import android.text.style.BulletSpan;
 import android.text.style.ForegroundColorSpan;
 import android.text.style.TypefaceSpan;
 import java.util.regex.Matcher;
@@ -13,7 +14,7 @@ import java.util.regex.Pattern;
 final class UpdateHelp {
     private static final Pattern INLINE=Pattern.compile("`([^`\\r\\n]+)`");
 
-    static CharSequence format(String text) {
+    static SpannableStringBuilder format(String text) {
         SpannableStringBuilder out=new SpannableStringBuilder();
         Matcher match=INLINE.matcher(text);
         int offset=0;
@@ -28,6 +29,25 @@ final class UpdateHelp {
             offset=match.end();
         }
         return out.append(text,offset,text.length());
+    }
+
+    static CharSequence releaseNotes(String text,int gap) {
+        StringBuilder items=new StringBuilder();
+        for(String raw:text.split("\\r?\\n")){
+            String line=raw.trim().replaceFirst("^[-*+•]\\s+","");
+            if(line.isEmpty())continue;
+            if(items.length()>0)items.append('\n');
+            items.append(line);
+        }
+        SpannableStringBuilder out=format(items.toString());
+        int start=0;
+        for(int i=0;i<out.length();i++){
+            if(out.charAt(i)=='\n'||i==out.length()-1){
+                out.setSpan(new BulletSpan(gap),start,i+1,Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                start=i+1;
+            }
+        }
+        return out;
     }
 
     static void failure(Main activity,int reason) {

@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 1200" width="96" height="96">
+  <title>Open in Stremio</title>
+  <linearGradient id="fill" x2="0" y2="1">
+    <stop stop-color="#8644FF"/>
+    <stop offset=".5" stop-color="#2440FE"/>
+    <stop offset="1" stop-color="#0040EC"/>
+  </linearGradient>
+  <circle cx="600" cy="600" r="600" fill="url(#fill)"/>
+  <path d="M327,420 L544,203 Q620,127 696,203 L1006,513 Q1093,600 1006,687 L696,997 Q620,1073 544,997 L327,780" fill="none" stroke="white" stroke-width="105" stroke-linecap="round"/>
+  <path d="M515,547 V446 C515,423 538,410 559,423 L789,570 Q821,600 789,630 L559,777 C538,790 515,777 515,754 V653 H141 Q90,653 90,600 Q90,547 141,547 Z" fill="white"/>
+</svg>

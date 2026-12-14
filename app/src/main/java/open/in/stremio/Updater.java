@@ -150,9 +150,10 @@ final class Updater {
     private void showNotes(Release release) {
         String notes=release.notes.substring(0,Math.min(6000,release.notes.length())).trim().replaceAll("(?m)^#{1,6} +","")
             .replace("**","").replaceAll("\\[([^\\]]+)\\]\\(https?://[^)]+\\)","$1");
+        int gap=Math.round(8*activity.getResources().getDisplayMetrics().density);
         new AlertDialog.Builder(activity)
             .setTitle(activity.getString(R.string.update_available,display(release)))
-            .setMessage(notes.isEmpty()?activity.getString(R.string.release_fallback):UpdateHelp.format(notes))
+            .setMessage(notes.isEmpty()?activity.getString(R.string.release_fallback):UpdateHelp.releaseNotes(notes,gap))
             .setNegativeButton(android.R.string.cancel,null)
             .setPositiveButton(R.string.download,(dialog,which)->{
                 if(canInstall())download();

@@ -14,7 +14,13 @@ jq -r .message tag.json > message.txt
 blob=$(sed -n '1s/^APK-Blob: //p' message.txt)
 digest=$(sed -n '2s/^APK-SHA256: //p' message.txt)
 [[ $blob =~ ^[0-9a-f]{40}$ && $digest =~ ^[0-9a-f]{64}$ ]]
-tail -n +4 message.txt > notes.md
+# Publish one Markdown bullet per change, even for plain-text tag notes.
+awk 'NR > 3 {
+  sub(/^[[:space:]]+/, "")
+  sub(/[[:space:]]+$/, "")
+  sub(/^([-*+]|•)[[:space:]]+/, "")
+  if (length) print "- " $0
+}' message.txt > notes.md
 apk=OpenInStremio.apk
 gh api "$api/blobs/$blob" --jq .content | base64 --decode > "$apk"
 printf '%s  %s\n' "$digest" "$apk" > "$apk.sha256"

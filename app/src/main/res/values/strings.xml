@@ -61,7 +61,7 @@
     <string name="storage_help">Open `Settings → Storage` on the TV, remove unused apps, then try the update again.</string>
     <string name="install_permission_help">Allow `Install unknown apps` for Open in Stremio and retry. You can also download the official APK and run `adb install -r OpenInStremio.apk` on a connected computer.</string>
     <string name="access_after_update">Accessibility isn’t running</string>
-    <string name="access_after_update_help">Turn on Open in Stremio in Accessibility. If it switches off again, check App Info for `Allow restricted settings`.\n\nIf that option is missing, check from a computer connected to the TV with ADB.\n`adb shell appops get %1$s ACCESS_RESTRICTED_SETTINGS`\n\nOnly if it says `deny` and you trust this app, run\n`adb shell appops set %1$s ACCESS_RESTRICTED_SETTINGS allow`\n\nThen turn on the service again.</string>
+    <string name="access_after_update_help">Turn on Open in Stremio in Accessibility. If it switches off again, choose `Allow restricted settings` in App Info.\n\nIf that option is missing, check via ADB.\n`adb shell appops get %1$s ACCESS_RESTRICTED_SETTINGS`\n\nIf the result is `deny`, run\n`adb shell appops set %1$s ACCESS_RESTRICTED_SETTINGS allow`\n\nTurn on the service again in Accessibility.</string>
     <string name="permission_title">Allow updates from this app</string>
     <string name="permission_help">In Android settings, enable `Install unknown apps` for Open in Stremio. Return here to continue. You will still confirm each installation.</string>
     <string name="open_settings">Open settings</string>
