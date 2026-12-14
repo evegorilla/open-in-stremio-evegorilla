@@ -22,7 +22,7 @@ sha256sum -c "$apk.sha256"
 "$tools/apksigner" verify --print-certs "$apk" > signer.txt
 grep -Fx 'Signer #1 certificate SHA-256 digest: 08b72b5cacc825d9518b3a1093a349839e548f83c6efe0f2f616a2ad77e6e237' signer.txt
 "$tools/aapt" dump badging "$apk" > badging.txt
-head -1 badging.txt | grep -F "package: name='tv.bridge'" | grep -F "versionName='${RELEASE_TAG#v}'"
+head -1 badging.txt | grep -F "package: name='open.in.stremio'" | grep -F "versionName='${RELEASE_TAG#v}'"
 extra=()
 if [[ $RELEASE_TAG == *-beta.* ]]; then extra=(--prerelease --latest=false); fi
 gh release create "$RELEASE_TAG" "${extra[@]}" --verify-tag --title "Open in Stremio $RELEASE_TAG" \

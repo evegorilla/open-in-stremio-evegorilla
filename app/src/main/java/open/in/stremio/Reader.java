@@ -1,4 +1,4 @@
-package tv.bridge;
+package open.in.stremio;
 
 import android.accessibilityservice.AccessibilityService;
 import android.accessibilityservice.AccessibilityServiceInfo;
@@ -38,8 +38,8 @@ public class Reader extends AccessibilityService {
     @Override public void onCreate() {
         super.onCreate();
         settings=getSharedPreferences(Main.PREFS,MODE_PRIVATE);
-        resolver=new Resolve(this,handler,settings);
-        lookup=new Lookup(resolver,new TitleCache(resolver));
+        resolver=new Resolve(handler);
+        lookup=new Lookup(resolver);
     }
     static final ServiceHealth health=new ServiceHealth();
     @Override protected void onServiceConnected() {
@@ -250,7 +250,7 @@ public class Reader extends AccessibilityService {
         boolean creating=icon==null;
         boolean own=nav.mode()==Navigation.Mode.ICON;
         lookup.observe(title,year,settings.getBoolean(Main.DIRECT,true),
-            settings.getBoolean(Main.PREFETCH,false),settings.getBoolean(Main.CACHE,true));
+            settings.getBoolean(Main.PREFETCH,false));
         if(!own)lookup.cancelOpen();
         WindowManager wm=getSystemService(WindowManager.class);
         if(creating) {

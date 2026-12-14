@@ -1,4 +1,4 @@
-package tv.bridge;
+package open.in.stremio;
 
 import android.animation.ArgbEvaluator;
 import android.animation.ValueAnimator;

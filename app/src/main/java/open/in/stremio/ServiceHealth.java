@@ -1,4 +1,4 @@
-package tv.bridge;
+package open.in.stremio;
 
 /** Reader and Main run in the same process on the main thread. Never persist a live connection. */
 final class ServiceHealth {

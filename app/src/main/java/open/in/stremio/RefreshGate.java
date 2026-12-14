@@ -1,4 +1,4 @@
-package tv.bridge;
+package open.in.stremio;
 
 /** Coalesce tree reads. A burst of scroll events postpones the read until motion stops. */
 final class RefreshGate {

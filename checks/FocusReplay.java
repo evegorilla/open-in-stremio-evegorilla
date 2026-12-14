@@ -1,4 +1,4 @@
-package tv.bridge;
+package open.in.stremio;
 
 import java.io.File;
 import java.util.regex.*;

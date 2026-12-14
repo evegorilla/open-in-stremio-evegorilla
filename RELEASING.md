@@ -17,9 +17,9 @@ The build produces `build/apk/unsigned.apk`. Android requires a signature before
 With your own UI Automator captures matching the test cases, run these after the standalone checks. Keep device dumps outside the repository.
 
 ```bash
-java -cp build/checks tv.bridge.RowTest /path/to/window.xml /path/to/baahubali.xml
-java -cp build/checks tv.bridge.FocusReplay /path/to/spiderman-watchlist.xml /path/to/spiderman-like.xml
-java -cp build/checks tv.bridge.NoOffersReplay /path/to/3-idiots.xml /path/to/3-idiots-2.xml
+java -cp build/checks open.in.stremio.RowTest /path/to/window.xml /path/to/baahubali.xml
+java -cp build/checks open.in.stremio.FocusReplay /path/to/spiderman-watchlist.xml /path/to/spiderman-like.xml
+java -cp build/checks open.in.stremio.NoOffersReplay /path/to/3-idiots.xml /path/to/3-idiots-2.xml
 ```
 
 ## Maintainer releases

@@ -1,4 +1,4 @@
-package tv.bridge;
+package open.in.stremio;
 
 import java.util.ArrayList;
 import java.util.Locale;

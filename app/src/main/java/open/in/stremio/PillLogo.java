@@ -1,4 +1,4 @@
-package tv.bridge;
+package open.in.stremio;
 
 /** Artwork bounds in the unscaled 670 x 195 Stremio logo. */
 final class PillLogo {

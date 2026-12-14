@@ -1,4 +1,4 @@
-package tv.bridge;
+package open.in.stremio;
 
 import android.accessibilityservice.AccessibilityService;
 import android.accessibilityservice.AccessibilityService.ScreenshotResult;

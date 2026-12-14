@@ -1,17 +1,17 @@
-package tv.bridge;
-import static tv.bridge.ServiceHealth.State.*;
+package open.in.stremio;
+import static open.in.stremio.ServiceHealth.State.*;
 
 final class HealthCheck {
-    private static final String APP="tv.bridge", SERVICE="tv.bridge.Reader";
+    private static final String APP="open.in.stremio", SERVICE="open.in.stremio.Reader";
     private static void check(boolean ok,String reason){if(!ok)throw new AssertionError(reason);}
     public static void main(String[] args){
         ServiceHealth health=new ServiceHealth();
-        String config="com.example/.Reader:tv.bridge/.Reader";
+        String config="com.example/.Reader:open.in.stremio/.Reader";
         check(health.state(null,APP,SERVICE,true)==OFF,"empty settings");
-        check(health.state("tv.bridge/.ReaderOther",APP,SERVICE,true)==OFF,"similar component");
+        check(health.state("open.in.stremio/.ReaderOther",APP,SERVICE,true)==OFF,"similar component");
         check(health.state(null,APP,SERVICE,false)==UNKNOWN,"unreadable settings");
         check(health.state(config,APP,SERVICE,true)==DISCONNECTED,"enabled but not bound");
-        check(health.state("tv.bridge/tv.bridge.Reader",APP,SERVICE,true)==DISCONNECTED,"full name");
+        check(health.state("open.in.stremio/open.in.stremio.Reader",APP,SERVICE,true)==DISCONNECTED,"full name");
 
         int[] refreshes={0};
         Runnable listener=()->refreshes[0]++;

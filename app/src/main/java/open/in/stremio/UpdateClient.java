@@ -1,4 +1,4 @@
-package tv.bridge;
+package open.in.stremio;
 
 import java.io.ByteArrayOutputStream;
 import java.io.File;

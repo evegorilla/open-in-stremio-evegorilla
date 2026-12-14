@@ -1,4 +1,4 @@
-package tv.bridge;
+package open.in.stremio;
 import javax.xml.parsers.*;
 import org.w3c.dom.*;
 import java.io.File;

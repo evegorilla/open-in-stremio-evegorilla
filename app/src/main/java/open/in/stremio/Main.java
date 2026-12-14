@@ -1,4 +1,4 @@
-package tv.bridge;
+package open.in.stremio;
 
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
@@ -18,7 +18,7 @@ import android.widget.TextView;
 /** The launcher activity is only for preferences. The overlay never creates this UI. */
 public final class Main extends Activity {
     static final String PREFS="appearance", AUTO="auto", DIRECT="direct", ANIMATE="animate", SAMPLE="sample";
-    static final String PREFETCH="prefetch", CACHE="cache";
+    static final String PREFETCH="prefetch";
     private static final String EXPANDED="advancedExpanded";
     private View advanced,options;
     private Updater updater;
@@ -43,7 +43,6 @@ public final class Main extends Activity {
         bind(R.id.automatic,AUTO,R.string.auto_help);
         bind(R.id.direct,DIRECT,R.string.direct_help);
         bind(R.id.prefetch,PREFETCH,R.string.prefetch_help);
-        bind(R.id.cache,CACHE,R.string.cache_help);
         findViewById(R.id.prefetch).setEnabled(prefs.getBoolean(DIRECT,true));
         bind(R.id.animate,ANIMATE,R.string.animate_help);
         if(Build.VERSION.SDK_INT>=34) bind(R.id.sample,SAMPLE,R.string.sample_help);
@@ -81,8 +80,6 @@ public final class Main extends Activity {
         item.setOnCheckedChangeListener((v,checked)->{
             prefs.edit().putBoolean(key,checked).apply();
             if(DIRECT.equals(key))findViewById(R.id.prefetch).setEnabled(checked);
-            if(CACHE.equals(key) && !checked)
-                getSharedPreferences(Resolve.STORE,MODE_PRIVATE).edit().clear().apply();
         });
         explain(item,description);
     }

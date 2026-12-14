@@ -1,4 +1,4 @@
-package tv.bridge;
+package open.in.stremio;
 
 import java.util.Arrays;
 final class BlendCheck {

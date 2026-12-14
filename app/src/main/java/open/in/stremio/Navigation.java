@@ -1,4 +1,4 @@
-package tv.bridge;
+package open.in.stremio;
 
 /** A title can lose its heading and change window IDs while it scrolls. */
 final class Navigation {

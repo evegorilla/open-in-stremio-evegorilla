@@ -1,4 +1,4 @@
-package tv.bridge;
+package open.in.stremio;
 
 import android.app.PendingIntent;
 import android.content.BroadcastReceiver;
@@ -115,7 +115,7 @@ public final class UpdateInstaller extends BroadcastReceiver {
             return false;
         }
     }
-    private static String action(int id){return "tv.bridge.INSTALL."+id;}
+    private static String action(int id){return "open.in.stremio.INSTALL."+id;}
 
     @SuppressWarnings("deprecation")
     @Override public void onReceive(Context context,Intent intent) {

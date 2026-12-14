@@ -1,10 +1,9 @@
-package tv.bridge;
+package open.in.stremio;
 
 import android.app.SearchManager;
 import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.Intent;
-import android.content.SharedPreferences;
 import android.net.Uri;
 import android.os.Handler;
 import android.widget.Toast;
@@ -15,7 +14,6 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.concurrent.Future;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.ThreadPoolExecutor;
@@ -24,29 +22,14 @@ import java.util.function.Consumer;
 import org.json.*;
 
 /** Android adapters for the service-owned lookup. No intermediate activity is needed. */
-final class Resolve implements Lookup.Backend,TitleCache.Store {
-    static final String STORE="title_ids";
+final class Resolve implements Lookup.Backend {
     private final Handler main;
-    private final SharedPreferences entries,settings;
     // One pair can still be unwinding while the next title starts.
     private final ThreadPoolExecutor pool=new ThreadPoolExecutor(4,4,10,TimeUnit.SECONDS,
         new LinkedBlockingQueue<>());
-    Resolve(Context context,Handler main,SharedPreferences settings) {
+    Resolve(Handler main) {
         this.main=main;
-        this.settings=settings;
-        entries=context.getSharedPreferences(STORE,Context.MODE_PRIVATE);
         pool.allowCoreThreadTimeOut(true);
-    }
-    @Override public String get(String key) {
-        try { return entries.getString(key,null); }
-        catch(ClassCastException invalid){ return null; }
-    }
-    @Override public Map<String,?> all(){ return entries.getAll(); }
-    @Override public void replace(Map<String,String> values) {
-        if(!settings.getBoolean(Main.CACHE,true))return;
-        SharedPreferences.Editor edit=entries.edit().clear();
-        for(Map.Entry<String,String> e:values.entrySet())edit.putString(e.getKey(),e.getValue());
-        edit.apply();
     }
     @Override public Runnable delay(int ms,Runnable action) {
         main.postDelayed(action,ms);

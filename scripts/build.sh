@@ -31,13 +31,13 @@ if [[ -n ${RELEASE_TAG:-} && $RELEASE_TAG != "v$version" ]]; then
   exit 1
 fi
 
-sed "s/<manifest /<manifest package=\"tv.bridge\" android:versionCode=\"$code\" android:versionName=\"$version\" /" \
+sed "s/<manifest /<manifest package=\"open.in.stremio\" android:versionCode=\"$code\" android:versionName=\"$version\" /" \
   "$src/AndroidManifest.xml" > "$tmp/AndroidManifest.xml"
 "$tools/aapt2" compile --dir "$src/res" -o "$tmp/resources.zip"
 "$tools/aapt2" link --java "$tmp/generated" -I "$jar" -o "$tmp/raw.apk" \
   --manifest "$tmp/AndroidManifest.xml" --min-sdk-version 26 --target-sdk-version 35 "$tmp/resources.zip"
-javac --release 8 -cp "$jar" -d "$tmp/classes" "$tmp/generated/tv/bridge/R.java" "$src"/java/tv/bridge/*.java
-"$tools/d8" --lib "$jar" --min-api 26 --output "$tmp" "$tmp"/classes/tv/bridge/*.class
+javac --release 8 -cp "$jar" -d "$tmp/classes" "$tmp/generated/open/in/stremio/R.java" "$src"/java/open/in/stremio/*.java
+"$tools/d8" --lib "$jar" --min-api 26 --output "$tmp" "$tmp"/classes/open/in/stremio/*.class
 (cd "$tmp" && zip -q raw.apk classes.dex)
 "$tools/zipalign" -f 4 "$tmp/raw.apk" "$out/unsigned.apk"
 echo "Built Open in Stremio $version ($code)"

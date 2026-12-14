@@ -1,4 +1,4 @@
-package tv.bridge;
+package open.in.stremio;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -13,20 +13,18 @@ final class Lookup {
     }
     static final int SETTLE_MS=300, TIMEOUT_MS=4500;
     private final Backend backend;
-    private final TitleCache cache;
     private Request current;
 
-    Lookup(Backend backend,TitleCache cache) {
+    Lookup(Backend backend) {
         this.backend=backend;
-        this.cache=cache;
     }
 
-    void observe(String title,String year,boolean direct,boolean prefetch,boolean remember) {
+    void observe(String title,String year,boolean direct,boolean prefetch) {
         if(title.isEmpty() || !Match.shouldLookUp(direct,year)) { reset(); return; }
         if(current!=null && current.title.equals(title) && current.year.equals(year)
-                && current.prefetch==prefetch && current.remember==remember) return;
+                && current.prefetch==prefetch) return;
         reset();
-        current=new Request(title,year,prefetch,remember);
+        current=new Request(title,year,prefetch);
     }
 
     void open(Consumer<String[]> launch) {
@@ -44,8 +42,8 @@ final class Lookup {
     }
 
     private final class Request {
-        final String title,year,key;
-        final boolean prefetch,remember;
+        final String title,year;
+        final boolean prefetch;
         final List<String[]> hits=new ArrayList<>();
         boolean ready,running;
         int replies;
@@ -53,15 +51,11 @@ final class Lookup {
         Consumer<String[]> launch;
         Runnable scheduled,timeout,movie,series;
 
-        Request(String title,String year,boolean prefetch,boolean remember) {
+        Request(String title,String year,boolean prefetch) {
             this.title=title;
             this.year=year;
             this.prefetch=prefetch;
-            this.remember=remember;
-            key=remember?TitleCache.key(title,year):null;
-            if(remember)match=cache.get(key,System.currentTimeMillis());
-            ready=match!=null;
-            if(!ready && prefetch)scheduled=backend.delay(SETTLE_MS,this::start);
+            if(prefetch)scheduled=backend.delay(SETTLE_MS,this::start);
         }
 
         void start() {
@@ -81,10 +75,9 @@ final class Lookup {
         void finish(String[] result) {
             if(current!=this || !running)return;
             stop();
-            // A miss is reusable on this page only. Never persist a partial or ambiguous result.
+            // Keep the current result only until the user leaves this title.
             ready=true;
             match=result;
-            if(remember && match!=null)cache.put(key,match,System.currentTimeMillis());
             Consumer<String[]> callback=launch;
             launch=null;
             if(callback!=null)callback.accept(match);

@@ -1,4 +1,4 @@
-package tv.bridge;
+package open.in.stremio;
 
 /** Pixel geometry and color blending for Watchlist and its caption. */
 final class CaptionBlend {
