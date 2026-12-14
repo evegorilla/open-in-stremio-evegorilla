@@ -13,18 +13,20 @@ final class Lookup {
     }
     static final int SETTLE_MS=300, TIMEOUT_MS=4500;
     private final Backend backend;
+    private final TitleCache cache;
     private Request current;
 
-    Lookup(Backend backend) {
+    Lookup(Backend backend,TitleCache cache) {
         this.backend=backend;
+        this.cache=cache;
     }
 
-    void observe(String title,String year,boolean direct,boolean prefetch) {
+    void observe(String title,String year,boolean direct,boolean prefetch,boolean remember) {
         if(title.isEmpty() || !Match.shouldLookUp(direct,year)) { reset(); return; }
         if(current!=null && current.title.equals(title) && current.year.equals(year)
-                && current.prefetch==prefetch) return;
+                && current.prefetch==prefetch && current.remember==remember) return;
         reset();
-        current=new Request(title,year,prefetch);
+        current=new Request(title,year,prefetch,remember);
     }
 
     void open(Consumer<String[]> launch) {
@@ -42,8 +44,8 @@ final class Lookup {
     }
 
     private final class Request {
-        final String title,year;
-        final boolean prefetch;
+        final String title,year,key;
+        final boolean prefetch,remember;
         final List<String[]> hits=new ArrayList<>();
         boolean ready,running;
         int replies;
@@ -51,11 +53,15 @@ final class Lookup {
         Consumer<String[]> launch;
         Runnable scheduled,timeout,movie,series;
 
-        Request(String title,String year,boolean prefetch) {
+        Request(String title,String year,boolean prefetch,boolean remember) {
             this.title=title;
             this.year=year;
             this.prefetch=prefetch;
-            if(prefetch)scheduled=backend.delay(SETTLE_MS,this::start);
+            this.remember=remember;
+            key=remember?TitleCache.key(title,year):null;
+            if(remember)match=cache.get(key,System.currentTimeMillis());
+            ready=match!=null;
+            if(!ready && prefetch)scheduled=backend.delay(SETTLE_MS,this::start);
         }
 
         void start() {
@@ -75,9 +81,10 @@ final class Lookup {
         void finish(String[] result) {
             if(current!=this || !running)return;
             stop();
-            // Keep the current result only until the user leaves this title.
+            // A miss is reusable on this page only. Never persist a partial or ambiguous result.
             ready=true;
             match=result;
+            if(remember && match!=null)cache.put(key,match,System.currentTimeMillis());
             Consumer<String[]> callback=launch;
             launch=null;
             if(callback!=null)callback.accept(match);

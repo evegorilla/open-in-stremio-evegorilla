@@ -27,6 +27,7 @@ final class Updater {
     private final String installed;
     private Release available;
     private Thread task;
+    private int pendingFailure;
     private boolean resumed,downloading,awaitingPermission,installing;
 
     Updater(Main activity,SharedPreferences prefs) {
@@ -37,7 +38,7 @@ final class Updater {
         action=activity.findViewById(R.id.updates);
         action.setOnClickListener(v->{
             if(task!=null || installing || awaitingPermission)return;
-            if(available==null)check();
+            if(available==null)check(true);
             else showNotes(available);
         });
         daily=activity.findViewById(R.id.daily);
@@ -48,7 +49,7 @@ final class Updater {
         beta.setOnClickListener(v->{
             prefs.edit().putBoolean(UpdateJob.BETA,beta.isChecked()).apply();
             UpdateJob.clearNotice(activity);
-            check();
+            check(true);
         });
     }
 
@@ -56,11 +57,17 @@ final class Updater {
         resumed=true;
         UpdateInstaller.attach(this);
         if(installStatus())return;
+        if(pendingFailure!=0){
+            int message=pendingFailure;
+            pendingFailure=0;
+            failure(message);
+            return;
+        }
         if(awaitingPermission){
             awaitingPermission=false;
             if(canInstall())download();
-            else status(activity.getString(R.string.permission_denied));
-        } else if(task==null)check();
+            else failure(R.string.permission_denied);
+        } else if(task==null)check(false);
     }
     void pause(){
         resumed=false;
@@ -78,7 +85,9 @@ final class Updater {
         installing=message==R.string.start_install;
         if(message==0)return false;
         beta.setEnabled(!installing);
-        status(activity.getString(message));
+        if(!installing && message!=R.string.install_done && message!=R.string.install_cancelled)
+            failure(message);
+        else status(activity.getString(message));
         if(message==R.string.install_done){
             available=null;
             label();
@@ -103,7 +112,12 @@ final class Updater {
             if(owner==task && !activity.isFinishing() && !activity.isDestroyed())update.run();
         });
     }
-    private void check() {
+    private void failure(int message) {
+        status(activity.getString(message));
+        if(resumed && !activity.isFinishing() && !activity.isDestroyed())UpdateHelp.failure(activity,message);
+        else pendingFailure=message;
+    }
+    private void check(boolean requested) {
         if(downloading)return;
         if(task!=null)task.interrupt();
         available=null;
@@ -125,7 +139,8 @@ final class Updater {
             } catch(Exception failure) {
                 post(owner,()->{
                     task=null;
-                    status(activity.getString(R.string.check_failed));
+                    if(requested)failure(R.string.check_failed);
+                    else status(activity.getString(R.string.check_failed));
                 });
             }
         },"Check GitHub release");
@@ -134,10 +149,10 @@ final class Updater {
 
     private void showNotes(Release release) {
         String notes=release.notes.substring(0,Math.min(6000,release.notes.length())).trim().replaceAll("(?m)^#{1,6} +","")
-            .replace("**","").replace("`","").replaceAll("\\[([^\\]]+)\\]\\(https?://[^)]+\\)","$1");
+            .replace("**","").replaceAll("\\[([^\\]]+)\\]\\(https?://[^)]+\\)","$1");
         new AlertDialog.Builder(activity)
             .setTitle(activity.getString(R.string.update_available,display(release)))
-            .setMessage(notes.isEmpty()?activity.getString(R.string.release_fallback):notes)
+            .setMessage(notes.isEmpty()?activity.getString(R.string.release_fallback):UpdateHelp.format(notes))
             .setNegativeButton(android.R.string.cancel,null)
             .setPositiveButton(R.string.download,(dialog,which)->{
                 if(canInstall())download();
@@ -149,7 +164,7 @@ final class Updater {
         catch(SecurityException blocked){return false;}
     }
     private void explainPermission(){
-        new AlertDialog.Builder(activity).setTitle(R.string.permission_title).setMessage(R.string.permission_help)
+        new AlertDialog.Builder(activity).setTitle(R.string.permission_title).setMessage(UpdateHelp.format(activity.getString(R.string.permission_help)))
             .setNegativeButton(android.R.string.cancel,null)
             .setPositiveButton(R.string.open_settings,(dialog,which)->{
                 Intent[] routes={
@@ -163,7 +178,7 @@ final class Updater {
                         return;
                     } catch(ActivityNotFoundException | SecurityException unavailable){ /* Try the broader settings page. */ }
                 }
-                status(activity.getString(R.string.permission_missing));
+                failure(R.string.permission_missing);
             }).show();
     }
     private void download(){
@@ -193,10 +208,12 @@ final class Updater {
                     downloading=false;
                     if(!resumed || !canInstall()){
                         UpdateInstaller.abandon(context,id);
-                        status(activity.getString(resumed?R.string.permission_denied:R.string.install_cancelled));
+                        if(resumed)failure(R.string.permission_denied);
+                        else status(activity.getString(R.string.install_cancelled));
                     } else {
                         installing=UpdateInstaller.commit(context,id,release.version);
-                        status(activity.getString(installing?R.string.start_install:R.string.install_unavailable));
+                        if(installing)status(activity.getString(R.string.start_install));
+                        else failure(R.string.install_unavailable);
                     }
                     beta.setEnabled(!installing);
                 });
@@ -207,7 +224,7 @@ final class Updater {
                     task=null;
                     downloading=false;
                     beta.setEnabled(true);
-                    status(activity.getString(error));
+                    failure(error);
                 });
             }
         },"Prepare verified update");

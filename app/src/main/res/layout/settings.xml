@@ -34,6 +34,7 @@
                     <Switch style="@style/Setting" android:id="@+id/automatic" android:text="@string/auto_select"/>
                     <Switch style="@style/Setting" android:id="@+id/direct" android:text="@string/direct"/>
                     <Switch style="@style/Setting" android:id="@+id/prefetch" android:text="@string/prefetch"/>
+                    <Switch style="@style/Setting" android:id="@+id/cache" android:text="@string/cache"/>
                 </LinearLayout>
             </LinearLayout>
         </LinearLayout>

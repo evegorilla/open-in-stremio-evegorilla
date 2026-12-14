@@ -6,54 +6,48 @@ An Android TV companion that adds a Stremio button directly alongside streaming 
 
 Open in Stremio is an independent accessibility overlay. Google TV still draws and controls its own provider buttons. The app works with English Google TV title pages and Stremio for Android TV. Layout and remote behavior can vary with launcher and firmware versions.
 
-## Install or update
+## Install
 
-**Moving from v0.16 or earlier requires a manual install.** Version 1.0 uses the Android package `open.in.stremio`. The old app (`tv.bridge`) may offer 1.0 in its updater, but its package check will reject it. Turn off the old accessibility service before installing 1.0. The two apps have the same display name. Only enable the new service. Settings and accessibility access stay with their respective installations.
+1. Install **Stremio for Android TV** and sign in.
+2. [Download OpenInStremio.apk](https://github.com/kushs5497/open-in-stremio/releases/latest/download/OpenInStremio.apk) from this repository. With [ADB](https://developer.android.com/tools/adb) connected to your TV, open a terminal in the download folder and run `adb install -r OpenInStremio.apk`.
+3. On the TV, open **Settings → Accessibility → Open in Stremio** and turn it on. Open the app to confirm **Accessibility service is running**.
 
-The [title-cache branch](https://github.com/kushs5497/open-in-stremio/tree/title-cache) preserves v0.16 with its optional saved matches.
+**Coming from v0.16 or earlier?** Turn off the old service first. The new package (`open.in.stremio`) installs separately from `tv.bridge`. Both have the same display name.
 
-Install Stremio for Android TV and sign in. With ADB connected, download the APK and run `adb install -r OpenInStremio.apk` from the download folder.
+## Update
 
-On macOS, this command downloads the latest release, verifies its checksum, installs it and removes the temporary files.
+Open **Open in Stremio → Check for updates → Update to … → Download update**. If prompted, allow **Install unknown apps** for Open in Stremio, then confirm **Install**.
 
-```bash
-(
-  set -e
-  dir=$(mktemp -d)
-  trap 'rm -rf -- "$dir"' EXIT
-  cd "$dir"
-  url="https://github.com/kushs5497/open-in-stremio/releases/latest/download"
-  curl -fLsS "$url/OpenInStremio.apk" -o OpenInStremio.apk
-  curl -fLsS "$url/OpenInStremio.apk.sha256" -o OpenInStremio.apk.sha256
-  shasum -a 256 -c OpenInStremio.apk.sha256
-  adb install -r OpenInStremio.apk
-)
-```
+### If the update fails
 
-Enable **Open in Stremio** under Settings → Accessibility on the TV. The app settings show whether the accessibility service is running, off, or enabled but disconnected. The status updates while the screen is open.
+Check your connection and free space, then retry. If installation still fails, download the latest APK from this repository and run `adb install -r OpenInStremio.apk`. This keeps your settings on v1.0 and later. If Android reports a signature mismatch, stop and verify the download source.
+
+### If accessibility switches itself off after an update
+
+1. Try turning the service on again in **Settings → Accessibility**.
+2. If the switch flips back off, open **Settings → Apps → Open in Stremio**. Choose **Allow restricted settings** if available and you trust the app.
+3. If your TV has no such option, check the restriction from a connected computer.
 
 ```bash
-# Open Android accessibility settings
-adb shell am start -a android.settings.ACCESSIBILITY_SETTINGS
-
-# Open the app settings
-adb shell am start -n open.in.stremio/.Main
+adb shell appops get open.in.stremio ACCESS_RESTRICTED_SETTINGS
 ```
 
-## Update from the TV
+Only if it says `deny` and you trust the installed APK, allow restricted settings for this app on your own TV.
 
-After manually installing 1.0, use the TV remote to install later releases of the same package.
+```bash
+adb shell appops set open.in.stremio ACCESS_RESTRICTED_SETTINGS allow
+```
 
-1. Open **Open in Stremio** on the TV. The settings screen checks GitHub and displays your installed version. Select **Check for updates** to refresh.
-2. When a new version appears, select **Update to …** to read the release notes, then choose **Download update**.
-3. If Android asks, allow **Install unknown apps** for **Open in Stremio** and return to the app. If your TV restarts the app, select the update again.
-4. Wait for verification and confirm **Install** in the Android installer. If the TV blocks sideloading, use the ADB command above.
+Turn **Open in Stremio** on again in Accessibility. The command alone does not start the service. If it already says `allow`, restart the TV and check the service status again.
 
-The app uses Android’s PackageInstaller session API. The settings screen shows the installed version and reports the outcome if an update is canceled or fails. Android controls accessibility access and may restrict it after an update. The health check reports the connection state without changing permissions.
+<details>
+<summary>Optional update settings</summary>
 
-**Check daily for updates** is optional. It asks Android to check for new releases roughly once a day when connected to the network. Enable notifications to receive an alert. Your TV controls the exact timing and visibility of notifications. Background checks never download or install an APK.
+**Check daily for updates** checks GitHub when the TV is online and can notify you about a release. It never installs an update automatically.
 
-**Include beta releases** also considers GitHub prereleases. Turning this off keeps the installed version until a newer stable release is available. Both update switches start off.
+**Include beta releases** also checks prereleases. Turning it off keeps the installed version until a newer stable release appears.
+
+</details>
 
 ## Remote controls
 
@@ -82,6 +76,7 @@ At the bottom of settings, press **OK** on **Advanced Options** and then **Down*
 * **Select Stremio on new titles** controls initial selection. Turn it off to start with the native Google TV selection.
 * **Open exact matches** checks Cinemeta when the title and release year are available. Turn it off to go directly to Stremio search.
 * **Look up titles before OK** starts the movie and series searches after the button has been visible for 300 ms with the same title and year. This can send a title to Cinemeta even when you never press OK. It requires **Open exact matches**.
+* **Cache titles** reuses up to 128 exact matches on this TV for 30 days. Turn it off to clear saved matches and stop saving new ones.
 
 ## Privacy and limitations
 
@@ -93,7 +88,7 @@ The accessibility service reads visible titles, metadata, control positions and 
 
 With background matching on, the service requests a temporary Google TV window capture when Stremio is selected beside Watchlist. It samples two strips around the Watchlist caption and discards the window image. Images are never written to disk or transmitted. A failed capture uses a dark gradient. Turning off sampling leaves the capability declared in Android settings.
 
-For each lookup, the app sends the title to Cinemeta over HTTPS and compares the results with the year locally. With background lookup off, this only happens after you press OK. The current lookup stays in memory while the button is visible. The app does not save titles or matches to disk. Returning to a title starts a fresh lookup when needed.
+For a lookup without a saved match, the app sends the title to Cinemeta over HTTPS and compares the year locally. With background lookup off, it waits for a tap on OK. When caching is enabled, the app saves a hash of the normalized title and year, the media type, IMDb ID and timestamp in private storage. It never saves ambiguous matches, failures or timeouts.
 
 Hold OK to choose a different version of a movie or show. The ring uses the TV’s long-press timing. Releasing after it fills opens Stremio search without waiting for a match. Moving away cancels the hold.
 

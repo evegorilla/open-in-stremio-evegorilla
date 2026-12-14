@@ -38,8 +38,8 @@ public class Reader extends AccessibilityService {
     @Override public void onCreate() {
         super.onCreate();
         settings=getSharedPreferences(Main.PREFS,MODE_PRIVATE);
-        resolver=new Resolve(handler);
-        lookup=new Lookup(resolver);
+        resolver=new Resolve(this,handler,settings);
+        lookup=new Lookup(resolver,new TitleCache(resolver));
     }
     static final ServiceHealth health=new ServiceHealth();
     @Override protected void onServiceConnected() {
@@ -296,7 +296,7 @@ public class Reader extends AccessibilityService {
         boolean creating=icon==null;
         boolean own=nav.mode()==Navigation.Mode.ICON;
         lookup.observe(title,year,settings.getBoolean(Main.DIRECT,true),
-            settings.getBoolean(Main.PREFETCH,false));
+            settings.getBoolean(Main.PREFETCH,false),settings.getBoolean(Main.CACHE,true));
         if(!own) {
             lookup.cancelOpen();
             if(selected)cancelOk();
