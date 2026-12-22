@@ -109,3 +109,60 @@ Open in Stremio is an independent accessibility overlay. Google TV controls its 
 The [Stremio symbol](https://github.com/Stremio/stremio-web/blob/development/assets/images/stremio_symbol.png) and [logo](https://github.com/Stremio/stremio-web/blob/development/assets/images/logo.png) by Smart Code OOD are included unmodified. The expanded button displays the lettering from the logo in a dark color beside the symbol. See the [upstream GPL v2 license](STREMIO-LICENSE.md). This project is independent of Stremio and Google.
 
 </details>
+
+---
+
+## 한국어
+
+Google TV 작품 페이지에서 바로 Stremio로 영화와 드라마를 여는 앱입니다. 루트는 필요 없습니다. 이 포크에는 한국어 번역이 포함되어 있습니다.
+
+### 빠른 시작
+
+**1. TV에 연결합니다.** 예시 IP를 TV 주소로 바꾸세요. TV에 표시된 포트가 `5555`와 다르면 그 포트를 사용하세요.
+
+```sh
+adb connect 192.168.1.50:5555
+adb devices
+```
+
+TV에서 승인 프롬프트를 허용하세요.
+
+**2. 최신 릴리스를 설치합니다.**
+
+```sh
+adb install -r open-in-stremio-v1.2.1-ko.apk
+adb shell am start -a android.settings.ACCESSIBILITY_SETTINGS
+```
+
+**3. 접근성에서 Open in Stremio를 켜고**, Google TV에서 영화나 드라마를 여세요.
+
+### 리모컨 조작
+
+| 입력 | 동작 |
+| --- | --- |
+| 첫 번째 Google TV 버튼에서 <kbd>←</kbd> | Stremio 선택 |
+| Stremio에서 <kbd>OK</kbd> | 정확히 일치하는 작품 열기. 확실한 매칭이 없으면 검색 결과 표시 |
+| Stremio에서 <kbd>OK</kbd> 길게 누르기 | 링이 찰 때 놓으면 저장된 매칭이 있어도 검색 |
+| Stremio에서 <kbd>→</kbd> | 첫 번째 Google TV 버튼으로 복귀 |
+| <kbd>↓</kbd> 후 <kbd>↑</kbd> | 행을 벗어나 아이콘 숨기기. 돌아오면 선택 없이 다시 표시 |
+| <kbd>뒤로가기</kbd> | Google TV에서 뒤로 이동 |
+
+펼쳐진 버튼은 첫 번째 제공업체를 가리며, 대여나 구매 버튼일 수 있습니다. **OK**를 누르기 전에 선택된 라벨을 확인하세요. 관심 목록이 먼저 오면 Stremio는 별도 원형 버튼을 사용합니다.
+
+### 업데이트와 문제 해결
+
+**Open in Stremio → 업데이트 확인 → …로 업데이트 → 업데이트 다운로드**를 여세요. 프롬프트가 뜨면 **알 수 없는 앱 설치**를 허용하고 **설치**를 선택하세요.
+
+접근성이 저절로 꺼지면 **설정 → 앱 → Open in Stremio**에서 **제한된 설정 허용**을 선택하세요. 옵션이 없으면 연결된 컴퓨터에서 확인하세요.
+
+```sh
+adb shell appops get open.in.stremio ACCESS_RESTRICTED_SETTINGS
+```
+
+결과가 `deny`이면 다음을 실행하세요.
+
+```sh
+adb shell appops set open.in.stremio ACCESS_RESTRICTED_SETTINGS allow
+```
+
+그다음 **접근성**에서 **Open in Stremio**를 다시 켜세요.
