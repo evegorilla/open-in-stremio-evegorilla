@@ -4,8 +4,7 @@
 <h1 align="center">Open in Stremio</h1>
 <p align="center">Open movies and shows in Stremio right from a Google TV title page.</p>
 <p align="center">
-  <strong><a href="https://github.com/kushs5497/open-in-stremio/releases/latest/download/OpenInStremio.apk">Download APK</a></strong>
-  &nbsp; · &nbsp; <a href="#quick-start">Quick start</a>
+  <a href="#quick-start">Quick start</a>
   &nbsp; · &nbsp; <a href="#remote-controls">Remote controls</a>
   &nbsp; · &nbsp; <a href="#updates-and-fixes">Updates and fixes</a>
   &nbsp; · &nbsp; <a href="#한국어">한국어</a>
