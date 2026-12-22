@@ -8,6 +8,7 @@
   &nbsp; · &nbsp; <a href="#quick-start">Quick start</a>
   &nbsp; · &nbsp; <a href="#remote-controls">Remote controls</a>
   &nbsp; · &nbsp; <a href="#updates-and-fixes">Updates and fixes</a>
+  &nbsp; · &nbsp; <a href="#한국어">한국어</a>
 </p>
 
 <p align="center">
